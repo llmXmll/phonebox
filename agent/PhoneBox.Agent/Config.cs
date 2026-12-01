@@ -385,8 +385,8 @@ public sealed class UpdateConfig
     /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place).</summary>
     public bool Auto { get; set; } = true;
     /// <summary>
-    /// Where updates come from: this fork's releases, which its fork-release workflow builds from each upstream release
-    /// (with this fork's changes kept) after merging it.
+    /// Where updates come from: this fork's own releases, which its fork-release workflow builds from main. Upstream's
+    /// releases are never merged in or offered.
     /// </summary>
     public string Repo { get; set; } = ForkRepo;
     /// <summary>The project this fork follows; its tags are the starting point of a review when this fork has none yet.</summary>

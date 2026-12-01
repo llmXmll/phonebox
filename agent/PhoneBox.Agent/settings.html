@@ -5214,7 +5214,7 @@ function openUpdatePopup() {
     (r.flags || []).length ? h('details', { style: { marginTop: '10px' } }, h('summary', {}, tcv('Automatic scan: {n} items for the review', { n: r.flags.length })),
       h('ul', { style: { paddingLeft: '18px' } }, ...r.flags.map((f) => h('li', {}, f)))) : null,
     sourceAgent ? section(tc('How to update your own build'), h('p', { style: { margin: 0 } },
-      tc('This agent was built from your fork, so the release does not replace it. On GitHub, click Sync fork; then in your clone run:')),
+      tc('This agent was built from your fork, so the release does not replace it. To update it, run this in your clone:')),
       h('pre', { style: { margin: '6px 0 0', whiteSpace: 'pre-wrap' } }, 'git pull && ./scripts/install.sh --autostart')) : null,
     features.length ? section(tc('New in this update'), h('ul', { style: { paddingLeft: '18px', margin: 0 } }, ...features.map((f) => h('li', {}, f)))) : null,
     r.via ? h('p', { class: 'hint', style: { marginTop: '12px' } }, tcv('Checked with {via}', { via: r.via })) : null,

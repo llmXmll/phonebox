@@ -1,13 +1,12 @@
 #!/usr/bin/env bash
 # Builds and installs the PhoneBox agent from this fork's source (macOS and Linux), so the fork's own changes run:
-# the update security review and its popup included. The release builds that setup.sh downloads come from upstream
-# (ersinkoc/phonebox) and do not have them.
+# the update security review and its popup included, straight from main instead of from a release.
 #
 #   curl -fsSL https://raw.githubusercontent.com/llmXmll/phonebox/main/scripts/install-from-fork.sh | bash
 #   curl -fsSL https://raw.githubusercontent.com/llmXmll/phonebox/main/scripts/install-from-fork.sh | bash -s -- --branch <name>
 #
-# Run setup.sh once first: it installs adb, the phone app and the helpers. Run this again to update after you
-# click "Sync fork" on GitHub. Settings are kept (they live outside the install folder).
+# Run setup.sh once first: it installs adb, the phone app and the helpers. Run this again to update to the newest
+# main. Settings are kept (they live outside the install folder).
 #
 # Options:
 #   --branch <name>   build this branch instead of main
@@ -24,7 +23,7 @@ while [ $# -gt 0 ]; do
       if [[ $# -lt 2 || -z $2 || $2 == -* ]]; then echo "$1 needs a value" >&2; exit 2; fi
       case "$1" in --branch) branch="$2" ;; --dir) dir="$2" ;; --repo) repo_url="$2" ;; esac
       shift ;;
-    -h|--help) sed -n '2,16p' "$0"; exit 0 ;;
+    -h|--help) sed -n '2,14p' "$0"; exit 0 ;;
     *) echo "unknown option: $1" >&2; exit 2 ;;
   esac
   shift
@@ -61,4 +60,4 @@ step "Building and installing (scripts/install.sh --autostart)"
 step "Done"
 echo "    The agent now runs your fork's build. Settings: http://127.0.0.1:8765"
 echo "    New releases are checked by Claude first; the popup on the settings page shows the results."
-echo "    To update later: Sync fork on GitHub, then run this script again."
+echo "    To update later: run this script again."
