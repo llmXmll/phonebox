@@ -11,6 +11,8 @@
 #   --yes               answer every question with its default (unattended)
 #   --no-phone          do not install the app on a phone over USB (for a Wi-Fi-only phone)
 #   --serial <id>       the phone to use when several are connected (see "adb devices")
+#   --replace-app       the phone has a PhoneBox app signed with another key: uninstall it without asking (its
+#                       settings on the phone go) and install this release's app
 #   --no-autostart      do not start PhoneBox at login
 #   --no-start          install only; do not start the agent
 #   --no-extras         do not offer the optional helpers (playerctl, xprintidle, rsvg-convert, nowplaying-cli ...)
@@ -23,7 +25,7 @@ repo="llmXmll/phonebox"
 package="net.oxog.phonebox.deskpanel"
 settings_url="http://127.0.0.1:8765"
 
-yes=0; phone=1; serial=""; autostart=1; start=1; extras=1; version=""; dry=0
+yes=0; phone=1; serial=""; replace_app=0; autostart=1; start=1; extras=1; version=""; dry=0
 tmp=""
 
 if [ -t 1 ]; then c_step=$'\033[36m'; c_ok=$'\033[32m'; c_warn=$'\033[33m'; c_err=$'\033[31m'; c_off=$'\033[0m'
@@ -462,10 +464,22 @@ install_phone_app() { # install_phone_app apk serial -> 0 when installed
   out="$("$adb" -s "$device" install -r "$apk" 2>&1)" || true
   case "$out" in
     *INSTALL_FAILED_UPDATE_INCOMPATIBLE*)
-      caution 'The phone has a PhoneBox app signed with a different key (for example one you built yourself).'
-      caution 'It was left as it is, with its data. To switch to the release app, uninstall PhoneBox on the phone'
-      caution '(this deletes its settings) and run setup again.'
-      return 1 ;;
+      # Android installs an update only over an app signed with the same key: upstream's app and this fork's own build
+      # (or one you built yourself) are signed with different keys
+      caution 'The phone has a PhoneBox app signed with a different key (upstream'"'"'s app, or one you built yourself).'
+      if [ "$replace_app" = 1 ] || ask 'Uninstall it and install this release'"'"'s app? Its settings on the phone are deleted.' n; then
+        info "Uninstalling the old PhoneBox app from $device ..."
+        "$adb" -s "$device" uninstall "$package" >/dev/null 2>&1 || true
+        out="$("$adb" -s "$device" install -r "$apk" 2>&1)" || true
+        case "$out" in
+          *Success*) ;;
+          *) caution "The app could not be installed: $(printf '%s' "$out" | tr '\n' ' ')"; return 1 ;;
+        esac
+      else
+        caution 'It was left as it is, with its data. To switch to the release app, run setup again with'
+        caution '--replace-app, or uninstall PhoneBox on the phone (this deletes its settings) and run setup again.'
+        return 1
+      fi ;;
     *INSTALL_FAILED_VERSION_DOWNGRADE*) ok 'The phone already has a newer PhoneBox app; it was kept.'; return 0 ;;
     *INSTALL_FAILED_USER_RESTRICTED*|*INSTALL_FAILED_ABORTED*)
       caution 'The phone refused the installation. Confirm it on the phone; Xiaomi / Redmi / POCO phones also need'
@@ -486,12 +500,13 @@ main() {
       --yes|-y) yes=1 ;;
       --no-phone) phone=0 ;;
       --serial) [[ $# -ge 2 && -n $2 && $2 != -* ]] || die "--serial needs a value"; serial="$2"; shift ;;
+      --replace-app) replace_app=1 ;;
       --no-autostart) autostart=0 ;;
       --no-start) start=0 ;;
       --no-extras) extras=0 ;;
       --version) [[ $# -ge 2 && -n $2 && $2 != -* ]] || die "--version needs a value"; version="$2"; shift ;;
       --dry-run) dry=1 ;;
-      -h|--help) sed -n '2,19p' "$0" 2>/dev/null || echo "See https://github.com/$repo#quick-start"; exit 0 ;;
+      -h|--help) sed -n '2,20p' "$0" 2>/dev/null || echo "See https://github.com/$repo#quick-start"; exit 0 ;;
       *) die "unknown option: $1 (see --help)" ;;
     esac
     shift

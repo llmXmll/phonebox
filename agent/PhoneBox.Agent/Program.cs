@@ -348,7 +348,7 @@ app.MapGet("/api/pair", (HttpRequest req, ConfigStore cfg) =>
 app.MapGet("/api/wake/macs", () => Results.Json(new { macs = WakeOnLan.LocalMacs() }));
 
 // Pairing without USB (see PairingCodes). Start and cancel are local only (settings page); the phone claims over Wi-Fi.
-app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
+app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes, UpdateService updates) =>
 {
     if (!cfg.Get().Lan.Enabled || lanCert is null)
         return Results.Json(new { enabled = false, configured = cfg.Get().Lan.Enabled });
@@ -356,9 +356,7 @@ app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
     var hosts = Lan.Addresses();
     var fingerprint = Lan.Fingerprint(lanCert);
     var link = PairingCodes.Link(Environment.MachineName, fingerprint, lanCfg.Port, hosts, code);
-    // a fork build (0.10.4.2) carries upstream's app of its first three parts, under upstream's tag
-    var appVersion = UpdateService.AppBase(AppPaths.Version.Split('-')[0]);
-    var apk = $"https://github.com/{UpdateConfig.UpstreamRepo}/releases/download/v{appVersion}/PhoneBox-{appVersion}.apk";
+    var apk = UpdateService.PairingApk(AppPaths.Version, cfg.Get().Updates.Repo, updates.LatestApk);
     return Results.Json(new
     {
         enabled = true,
