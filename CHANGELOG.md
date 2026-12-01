@@ -2,6 +2,20 @@
 
 ## Unreleased
 
+- Updates: a **security review by Claude** before an update is offered (on by default, `updates.securityReview`).
+  When a new release is found, the code changes between the installed version and the new one (GitHub's compare of
+  the two tags) go to Claude (`claude-opus-5-5`) through the Claude Code CLI when it is installed and signed in, or the
+  Claude API with `ANTHROPIC_API_KEY`; a plain scan of the same diff flags new web addresses, new processes, native
+  calls, credential reads, new phone permissions, changed install scripts and release builds, and binaries. Nothing
+  installs by itself while it is on: the settings page pops up "Update available, please click to update" with the
+  verdict, each finding, the new features from the release notes and an Update now button (a risk needs a second
+  click), and macOS shows a notification. A review that cannot run says so and is tried again later; it never counts
+  as a pass.
+- Fork releases (llmXmll/phonebox): `fork-release.yml` follows upstream. Each day it merges upstream's newest release
+  into main, builds and tests the macOS agent and releases it on the fork as `v<upstream>.<n>`, next to upstream's own
+  phone app (checked against upstream's checksum). `setup.sh` and the updater install these fork releases; an agent
+  installed from an upstream release switches to the fork, and its first review starts at upstream's tag. An agent
+  built from source (`scripts/install-from-fork.sh`) is never replaced by a release.
 - Home Assistant dashboard: an open dashboard no longer loads again every few minutes, nor when the phone turns upright
   or back. With a `.local` address the agent asked Windows for any address of the name, which often answered with its
   IPv6 addresses alone; the IPv4 address to try then came and went, and each change built the panel's pages again. The
