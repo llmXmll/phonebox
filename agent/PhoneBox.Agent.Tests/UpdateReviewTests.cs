@@ -124,6 +124,37 @@ public class UpdateReviewTests
     }
 
     [Fact]
+    public void A_phone_with_the_fork_s_own_app_compares_the_whole_version()
+    {
+        // upstream's app (three parts): only a newer upstream version is an update
+        Assert.Equal("0.10.4", UpdateService.AppTarget("0.10.4.2", "0.10.4"));
+        Assert.Equal("0.10.5", UpdateService.AppTarget("0.10.5.1", "0.10.4"));
+        // the fork's own app (four parts): every fork release is
+        Assert.Equal("0.10.4.2", UpdateService.AppTarget("0.10.4.2", "0.10.4.1"));
+        Assert.Equal("0.10.5.1", UpdateService.AppTarget("0.10.5.1", "0.10.4.3"));
+    }
+
+    [Fact]
+    public void An_app_signed_with_another_key_is_explained()
+    {
+        var why = UpdateService.InstallFailure("Performing Streamed Install\nadb: failed to install x.apk: Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package net.oxog.phonebox.deskpanel signatures do not match newer version; ignoring!]\n");
+        Assert.Contains("signed with another key", why);
+        Assert.Contains("Uninstall PhoneBox on the phone once", why);
+        Assert.Equal("Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]", UpdateService.InstallFailure("Performing Streamed Install\nFailure [INSTALL_FAILED_INSUFFICIENT_STORAGE]\n"));
+    }
+
+    [Fact]
+    public void The_pairing_page_links_the_app_of_the_agent_s_own_release()
+    {
+        Assert.Equal("https://github.com/llmXmll/phonebox/releases/download/v0.10.4.1/PhoneBox-0.10.4.1.apk",
+            UpdateService.PairingApk("0.10.4.1", "llmXmll/phonebox"));
+        Assert.Equal("https://github.com/ersinkoc/phonebox/releases/download/v0.10.4/PhoneBox-0.10.4.apk",
+            UpdateService.PairingApk("0.10.4", "llmXmll/phonebox"));
+        Assert.Equal("https://github.com/ersinkoc/phonebox/releases/download/v0.10.4/PhoneBox-0.10.4.apk",
+            UpdateService.PairingApk("0.10.4-dev", "llmXmll/phonebox"));
+    }
+
+    [Fact]
     public void A_settings_file_from_an_upstream_install_updates_from_the_fork()
     {
         var dir = Path.Combine(Path.GetTempPath(), "pb-cfg-" + Guid.NewGuid().ToString("N"));

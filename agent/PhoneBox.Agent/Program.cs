@@ -355,9 +355,7 @@ app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
     var hosts = Lan.Addresses();
     var fingerprint = Lan.Fingerprint(lanCert);
     var link = PairingCodes.Link(Environment.MachineName, fingerprint, lanCfg.Port, hosts, code);
-    // a fork build (0.10.4.2) carries upstream's app of its first three parts, under upstream's tag
-    var appVersion = UpdateService.AppBase(AppPaths.Version.Split('-')[0]);
-    var apk = $"https://github.com/{UpdateConfig.UpstreamRepo}/releases/download/v{appVersion}/PhoneBox-{appVersion}.apk";
+    var apk = UpdateService.PairingApk(AppPaths.Version, cfg.Get().Updates.Repo);
     return Results.Json(new
     {
         enabled = true,

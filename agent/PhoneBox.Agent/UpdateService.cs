@@ -108,7 +108,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         return new UpdateStatus(AppPaths.Version, appVersion, latest, _latest?.Url,
             latest is not null && Newer(latest, AppPaths.Version) && (RunningInBundle ? _latest!.AgentDmg : _latest!.AgentZip) is not null,
             includeAndroid && latest is not null && _latest!.Apk is not null
-                && (appVersion is not null && Newer(AppBase(latest), appVersion) || PhoneRetryPending),
+                && (appVersion is not null && Newer(AppTarget(latest, appVersion), appVersion) || PhoneRetryPending),
             _lastCheck, _state, _error, cfg.Get().Updates.SecurityReview && _review is { } r && r.To == latest ? r : null);
     }
 
@@ -319,7 +319,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                         continue;
                     }
                     var output = await InstallAsync(adbExe, serial, apk, replace: false, user, ct);
-                    if (!output.Contains("Success")) failed.Add($"installing on {serial} failed: {output.Trim().Split('\n').LastOrDefault()}");
+                    if (!output.Contains("Success")) failed.Add($"installing on {serial} failed: {InstallFailure(output)}");
                     else log.LogInformation("phone app {Version} installed on {Serial}", _latest.Version, serial);
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
@@ -348,7 +348,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         _state = "updating phone app";
         // decided before the download: a phone that already has the new app can report it while the APK downloads,
         // and must not turn this into a retry that skips the phones that never got it
-        var appCurrent = AppVersion is not null && !Newer(AppBase(_latest!.Version), AppVersion);
+        var appCurrent = AppVersion is { } current && !Newer(AppTarget(_latest!.Version, current), current);
         var apk = await VerifiedDownloadAsync(_latest!.Apk!, $"PhoneBox-{_latest.Version}.apk", ct);
         var adbExe = AdbReverse.FindAdb(cfg.Get().AdbPath) ?? throw new InvalidOperationException("adb not found");
         var connected = adb.Devices.Split(", ", StringSplitOptions.RemoveEmptyEntries);
@@ -410,7 +410,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
             if (!output.Contains("Success"))
             {
                 // the next phone still gets its update (a refused one, e.g. signed with another key, keeps its app)
-                failed.Add((serial, output.Trim().Split('\n').LastOrDefault() ?? ""));
+                failed.Add((serial, InstallFailure(output)));
                 continue;
             }
             updated++;
@@ -763,6 +763,35 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     /// carries upstream's own app of that version (0.10.4), so the phone compares with the first three parts.
     /// </summary>
     internal static string AppBase(string version) => string.Join('.', version.Split('.').Take(3));
+
+    /// <summary>
+    /// The release version a phone's app is compared with. A fork release can also carry the fork's own app, built from
+    /// the fork's code and signed with the fork's key, with the release's whole version (0.10.4.2): a phone that has that
+    /// app (four parts) compares the whole version. A phone with upstream's app (three parts) only counts a newer
+    /// upstream version as an update; when that release carries the fork's app, the install is refused for the other
+    /// key and <see cref="InstallFailure"/> says how to switch.
+    /// </summary>
+    internal static string AppTarget(string latest, string appVersion) =>
+        appVersion.Split('-')[0].Split('.').Length >= 4 ? latest : AppBase(latest);
+
+    /// <summary>
+    /// The phone app to download on the pairing page: a fork release (0.10.4.2) has its app in its own release, the one
+    /// this agent came from; any other version gets upstream's app of that version.
+    /// </summary>
+    internal static string PairingApk(string agentVersion, string repo)
+    {
+        var version = agentVersion.Split('-', '+')[0];
+        return version.Split('.').Length >= 4
+            ? $"https://github.com/{repo}/releases/download/v{version}/PhoneBox-{version}.apk"
+            : $"https://github.com/{UpdateConfig.UpstreamRepo}/releases/download/v{version}/PhoneBox-{version}.apk";
+    }
+
+    /// <summary>Why adb did not install the app, in words: a phone app signed with another key needs to be uninstalled once.</summary>
+    internal static string InstallFailure(string output) =>
+        output.Contains("INSTALL_FAILED_UPDATE_INCOMPATIBLE", StringComparison.Ordinal)
+            ? "the phone's PhoneBox app is signed with another key (for example upstream's app, and this release carries your fork's own). "
+              + "Uninstall PhoneBox on the phone once (its settings on the phone go), then Settings › General › Install the phone app"
+            : output.Trim().Split('\n').LastOrDefault() ?? "";
 
     private static bool Newer(string candidate, string current) =>
         Version.TryParse(candidate, out var a) && Version.TryParse(current.Split('-')[0], out var b) && a > b;

@@ -20,6 +20,14 @@
   build runs on an Intel Mac: the arm64 agent's signature and architecture are checked and the same code is smoke
   tested as osx-x64. A pull request that changes the workflow runs it as a dry run. Upstream's demo website
   (`pages.yml`) only deploys on upstream.
+- Fork releases build the **phone app from the fork too**, so the fork's panel changes reach the phone. It is signed
+  with the fork's own key, the secret `PHONE_APP_SIGNING_KEY` that `tools/make-android-signing-key.sh` makes once
+  (a backup stays in `~/PhoneBox-phone-app-key`; running it again stores the same key again). The release checks the
+  app's signer against that key and names it `x.y.z.n` (version code: upstream's × 1000 + n). Without the secret a
+  release carries upstream's app, as before. Android updates an app only with one signed by the same key, so the
+  phone's app from upstream is uninstalled once: `setup.sh --replace-app` does it (or setup asks), and when the update
+  popup meets the other key it says what to do instead of adb's last line. The agent compares a four-part phone app
+  with the whole release version, and its pairing page links the app of its own release.
 - Home Assistant dashboard: an open dashboard no longer loads again every few minutes, nor when the phone turns upright
   or back. With a `.local` address the agent asked Windows for any address of the name, which often answered with its
   IPv6 addresses alone; the IPv4 address to try then came and went, and each change built the panel's pages again. The
