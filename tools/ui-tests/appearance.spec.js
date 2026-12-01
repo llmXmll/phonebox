@@ -337,7 +337,6 @@ test('compact 4-limit quota percentage text scales with widget fontScale',async(
   expect(scaledPct).toBeCloseTo(33, 0);
 });
 
-
 test('every widget in the accent colour paints metric and widget colours with the accent',async({page})=>{
   const pages=[{id:'appearance',title:'Appearance',widgets:[
     {id:'stat',type:'stat',x:0,y:0,w:6,h:6,options:{metric:'gpu'}},
@@ -351,4 +350,21 @@ test('every widget in the accent colour paints metric and widget colours with th
   await expect(page.locator('html')).toHaveAttribute('data-mono','');
   await expect.poll(()=>css(label,'color')).toBe('rgb(229, 36, 59)');
   expect(await page.locator('.w-note').evaluate(n=>getComputedStyle(n).getPropertyValue('--n').trim())).toBe('rgb(229, 36, 59)');
+});
+
+test('long meter names give way to their figures and three drives share one row',async({page})=>{
+  const pages=[{id:'appearance',title:'Appearance',widgets:[
+    {id:'meters',type:'meters',x:0,y:0,w:4,h:4,options:{}},
+    {id:'note',type:'note',x:4,y:0,w:3,h:3,options:{text:'Appearance sample'}}
+  ]}];
+  await show(page,{pages});
+  const rows=page.locator('.w-meters .m-row');
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all()) {
+    const [name,figure]=[row.locator('span').first(),row.locator('span').last()];
+    const a=await name.boundingBox(), b=await figure.boundingBox();
+    expect(a.x+a.width).toBeLessThanOrEqual(b.x);
+  }
+  const tops=await page.locator('.w-meters .disks > *').evaluateAll(els=>els.map(e=>Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
 });
