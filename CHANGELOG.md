@@ -25,12 +25,6 @@
 - Panel: text fits its room. In meters a long name (a GPU, a drive) is cut with … and its figure keeps its space;
   drives share one row while each gets 56 px; a session list that runs past the card fades out instead of ending in
   a half row.
-- Panel: a new typeface, **Reddit Sans** (SIL Open Font License), bundled in the app so it looks the same on every
-  phone: a calm grotesque with round dots and clear figures that keep their width as they tick. Latin, Latin Extended
-  and Vietnamese; other scripts keep the system font. It is registered as `PhoneBox Sans` in `/panel/fonts.css`, which
-  the settings page shares, so a later change of typeface touches only that file.
-- Panel: text fits its room. In meters a long name (a GPU, a drive) is cut with … and its figure keeps its space;
-  drives share one row while each gets 56 px.
 - Updates: a **security review by Claude** before an update is offered (on by default, `updates.securityReview`).
   When a new release is found, the code changes between the installed version and the new one (GitHub's compare of
   the two tags) go to Claude (`claude-opus-5-5`) through the Claude Code CLI when it is installed and signed in, or the
