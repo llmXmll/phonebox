@@ -2,9 +2,10 @@
 
 ## Unreleased
 
-- Panel: a new typeface, **Geist** (SIL Open Font License, bundled in the app so it looks the same on every
-  phone; Latin, Cyrillic and Vietnamese). Other scripts keep the system font. The settings page can share it from
-  `/panel/fonts.css`.
+- Panel: a new typeface, **Reddit Sans** (SIL Open Font License), bundled in the app so it looks the same on every
+  phone: a calm grotesque with round dots and clear figures that keep their width as they tick. Latin, Latin Extended
+  and Vietnamese; other scripts keep the system font. It is registered as `PhoneBox Sans` in `/panel/fonts.css`, which
+  the settings page shares, so a later change of typeface touches only that file.
 - Updates: a **security review by Claude** before an update is offered (on by default, `updates.securityReview`).
   When a new release is found, the code changes between the installed version and the new one (GitHub's compare of
   the two tags) go to Claude (`claude-opus-5-5`) through the Claude Code CLI when it is installed and signed in, or the
