@@ -548,6 +548,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.display.theme.graphite": "สีแดง",
       "s.display.accent": "สีที่เน้น",
       "s.display.artTint": "ปรับแต่งพื้นหลังด้วยภาพประกอบอัลบั้ม",
+      "s.display.mono": "ระบายทุกวิดเจ็ตด้วยสีเน้น",
       "s.display.orientation": "ทิศทาง",
       "s.display.orientation.landscape": "ภาพแนวนอน",
       "s.display.orientation.portrait": "ภาพนิ่ง",

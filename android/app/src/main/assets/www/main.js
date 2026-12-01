@@ -504,7 +504,11 @@ export const ago = (ts) => { const d = Date.now() - ts; return d < 60_000 ? t('t
 export const r1 = (v) => (v == null ? '—' : (Math.round(v * 10) / 10).toString());
 export const fmtMem = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' ' + tp('GB') : Math.round(mb) + ' ' + tp('MB'));
 export const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-export const color = (c) => (c && c.startsWith('--') ? cssVar(c) : c);
+// With "every widget in the accent colour" on (Settings › Display), charts and figures drop their own colours too.
+export const isMono = () => document.documentElement.hasAttribute('data-mono');
+// The accent as #rrggbb, so charts can add an alpha to it.
+export const accentHex = () => '#' + (cssVar('--accent').match(/\d+/g) || [45, 212, 191]).slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join('');
+export const color = (c) => (isMono() ? accentHex() : c && c.startsWith('--') ? cssVar(c) : c);
 
 export let toastTimer = 0;
 export function toast(msg, kind = '', title = '', seconds = 2.6) {
@@ -528,6 +532,7 @@ export function sizeCanvas(c) {
 /** Draws series as area charts. series: [{ data, color, max }] */
 export function chart(canvas, series, opts = {}) {
   if (!canvas.clientWidth) return;
+  if (isMono()) { const c = accentHex(); series = series.map((x) => ({ ...x, color: c })); }
   const [g, w, hh, dpr] = sizeCanvas(canvas);
   g.clearRect(0, 0, w, hh);
   if (opts.grid) {
@@ -3239,6 +3244,7 @@ export function applyDisplay() {
   DEFAULT_AMBIENT = accent || '45, 212, 191';
   document.documentElement.style.setProperty('--accent', `rgb(${DEFAULT_AMBIENT})`);
   artTint = d.artTint !== false;
+  document.documentElement.toggleAttribute('data-mono', d.mono === true);
   if (before !== DEFAULT_AMBIENT || !artTint) setAmbient(artTint ? currentArtColor : null);
   applyWallpaper(d.wallpaper);
   if (langChanged) { buildLayout(); renderApproval(); }

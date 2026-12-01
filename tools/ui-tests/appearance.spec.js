@@ -337,3 +337,18 @@ test('compact 4-limit quota percentage text scales with widget fontScale',async(
   expect(scaledPct).toBeCloseTo(33, 0);
 });
 
+
+test('every widget in the accent colour paints metric and widget colours with the accent',async({page})=>{
+  const pages=[{id:'appearance',title:'Appearance',widgets:[
+    {id:'stat',type:'stat',x:0,y:0,w:6,h:6,options:{metric:'gpu'}},
+    {id:'note',type:'note',x:6,y:0,w:6,h:6,options:{text:'Appearance sample',color:'#22c55e'}}
+  ]}];
+  const label=page.locator('.w-stat .t-label').first();
+  await show(page,{pages,display:{accent:'#e5243b'}});
+  await expect.poll(()=>css(label,'color')).not.toBe('rgb(229, 36, 59)');
+
+  await show(page,{pages,display:{accent:'#e5243b',mono:true}});
+  await expect(page.locator('html')).toHaveAttribute('data-mono','');
+  await expect.poll(()=>css(label,'color')).toBe('rgb(229, 36, 59)');
+  expect(await page.locator('.w-note').evaluate(n=>getComputedStyle(n).getPropertyValue('--n').trim())).toBe('rgb(229, 36, 59)');
+});

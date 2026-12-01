@@ -2,7 +2,7 @@
 // Frames arrive as "spectrum" stream events (~30 per second, 48 bands of 0–100); this widget merges them into its
 // own number of bars and animates the fall and the peak caps itself, so it stays smooth between frames.
 import { W } from '../registry.js';
-import { h, api, D, emit, streaming, t, pages, curPage, idle, DEFAULT_AMBIENT } from '../main.js';
+import { h, api, D, emit, streaming, t, pages, curPage, idle, DEFAULT_AMBIENT, isMono, accentHex } from '../main.js';
 
 const PALETTES = {
   classic: [[0, '#16a34a'], [0.55, '#84cc16'], [0.72, '#facc15'], [0.88, '#f97316'], [1, '#ef4444']],
@@ -82,8 +82,9 @@ W.spectrum = {
     const me = { box, page: ctx.page };
     mountedBars.add(me);
     const bars =Math.max(4, Math.min(48, Math.round(+o.bars || 24)));
-    const style = PALETTES[o.style] ? o.style : (o.style === 'single' || o.style === 'album' ? o.style : 'classic');
-    const color = /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#2dd4bf';
+    const mono = isMono();
+    const style = mono ? 'single' : PALETTES[o.style] ? o.style : (o.style === 'single' || o.style === 'album' ? o.style : 'classic');
+    const color = mono ? accentHex() : /^#[0-9a-f]{6}$/i.test(o.color || '') ? o.color : '#2dd4bf';
     let stops = style === 'single' ? [[0, color], [1, color]] : style === 'album' ? [] : PALETTES[style], ambient = null;
     const segmented = o.segments !== false, peaks = o.peaks !== false;
     const fall = FALL[o.falloff] || FALL.normal;
