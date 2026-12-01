@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Panel: text fits its room. In meters a long name (a GPU, a drive) is cut with … and its figure keeps its space;
+  drives share one row while each gets 56 px; a session list that runs past the card fades out instead of ending in
+  a half row.
 - Updates: a **security review by Claude** before an update is offered (on by default, `updates.securityReview`).
   When a new release is found, the code changes between the installed version and the new one (GitHub's compare of
   the two tags) go to Claude (`claude-opus-5-5`) through the Claude Code CLI when it is installed and signed in, or the
