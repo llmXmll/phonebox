@@ -71,7 +71,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
 
     /// <summary>The message for an agent update a source build does not take.</summary>
     internal const string SourceBuildNote = "This agent was built from source (your fork), so it is not replaced by the release. "
-        + "To update it: on GitHub, Sync fork; then in your clone run git pull and ./scripts/install.sh --autostart.";
+        + "To update it: in your clone run git pull and ./scripts/install.sh --autostart.";
 
     /// <summary>The agent can replace itself: from the install folder (setup, zip) or as PhoneBox.app (disk image).</summary>
     public static bool CanUpdateAgent => RunningInstalled || RunningInBundle;

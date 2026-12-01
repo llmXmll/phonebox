@@ -25,6 +25,12 @@
 - Panel: text fits its room. In meters a long name (a GPU, a drive) is cut with … and its figure keeps its space;
   drives share one row while each gets 56 px; a session list that runs past the card fades out instead of ending in
   a half row.
+- Settings: the list sits in dropdown groups with plain names, each saying what is inside it (**Look & feel**, **Phone
+  & connection**, **Widget data**, **Apps & services**, **AI agents**, **System**). The search looks inside every
+  setting (labels, hints and choices, never typed values), ignores case, accents and punctuation, knows common words
+  such as `dark mode`, opens the first hit on Enter and lights up the field; `/` or Cmd+K jumps to it. The page wears
+  the phone's theme and accent colour (Look & feel › Display), so AMOLED black with red gives a black and red settings
+  page. Old addresses such as `#s/device/display` still open their setting.
 - Updates: a **security review by Claude** before an update is offered (on by default, `updates.securityReview`).
   When a new release is found, the code changes between the installed version and the new one (GitHub's compare of
   the two tags) go to Claude (`claude-opus-5-5`) through the Claude Code CLI when it is installed and signed in, or the
@@ -34,25 +40,25 @@
   verdict, each finding, the new features from the release notes and an Update now button (a risk needs a second
   click), and macOS shows a notification. A review that cannot run says so and is tried again later; it never counts
   as a pass.
-- Fork releases (llmXmll/phonebox): `fork-release.yml` follows upstream. Each day it merges upstream's newest release
-  into main, builds and tests the macOS agent and releases it on the fork as `v<upstream>.<n>`, next to upstream's own
-  phone app (checked against upstream's checksum). `setup.sh` (which now accepts a four-part version) and the updater
-  install these fork releases; an agent installed from an upstream release switches to the fork, and its first review
-  starts at upstream's tag. An agent built from source (`scripts/install-from-fork.sh`) is never replaced by a
-  release. When GitHub has no Apple silicon Mac free (GitHub gives up on the job after about 15 minutes), the same
-  build runs on an Intel Mac: the arm64 agent's signature and architecture are checked and the same code is smoke
-  tested as osx-x64. A pull request that changes the workflow runs it as a dry run. Upstream's demo website
-  (`pages.yml`) only deploys on upstream.
+- Fork releases (llmXmll/phonebox): this fork goes its own way. `fork-release.yml` never merges upstream's releases
+  and reads nothing from upstream: when main changes, it builds and tests the macOS agent and the phone app and
+  releases them on the fork as `v<version>.<n>` (0.10.4.1, 0.10.4.2, ...), with the changelog entries that are new
+  since the last release as its notes (the update popup shows them as the new features). `setup.sh` (which now accepts
+  a four-part version) and the updater install these fork releases; an agent installed from an upstream release
+  switches to the fork, and its first review starts at upstream's tag. An agent built from source
+  (`scripts/install-from-fork.sh`) is never replaced by a release. When GitHub has no Apple silicon Mac free (GitHub
+  gives up on the job after about 15 minutes), the same build runs on an Intel Mac: the arm64 agent's signature and
+  architecture are checked and the same code is smoke tested as osx-x64. A pull request that changes the workflow runs
+  it as a dry run. Upstream's demo website (`pages.yml`) only deploys on upstream.
 - Fork releases build the **phone app from the fork too**, so the fork's panel changes reach the phone. It is signed
-  with the fork's own key, the secret `PHONE_APP_SIGNING_KEY` that `tools/make-android-signing-key.sh` makes once
-  (a backup stays in `~/PhoneBox-phone-app-key`; running it again stores the same key again). The release checks the
-  app's signer against that key and names it `x.y.z.n` (version code: upstream's × 1000 + n). Without the secret a
-  release carries upstream's app, as before. Android updates an app only with one signed by the same key, so the
-  phone's app from upstream is uninstalled once: `setup.sh --replace-app` does it (or setup asks), and when the update
-  popup meets the other key it says what to do instead of adb's last line. The agent compares a four-part phone app
-  with the whole release version, its pairing page links the app of its own release (built from source: the app its
-  updater installs), and a phone given the app by Install the phone app after that uninstall no longer keeps the failed
-  update offered.
+  with the fork's own key, the secret `PHONE_APP_SIGNING_KEY` that `tools/make-android-signing-key.sh` makes once (a
+  backup stays in `~/PhoneBox-phone-app-key`; running it again stores the same key again). The release checks the
+  app's signer against that key and names it `x.y.z.n` (version code: the app's own × 1000 + n). Without the secret
+  nothing is released. Android updates an app only with one signed by the same key, so the phone's app from upstream
+  is uninstalled once: `setup.sh --replace-app` does it (or setup asks), and when the update popup meets the other key
+  it says what to do instead of adb's last line. The agent compares a four-part phone app with the whole release
+  version, its pairing page links the app of its own release (built from source: the app its updater installs), and a
+  phone given the app by Install the phone app after that uninstall no longer keeps the failed update offered.
 - Home Assistant dashboard: an open dashboard no longer loads again every few minutes, nor when the phone turns upright
   or back. With a `.local` address the agent asked Windows for any address of the name, which often answered with its
   IPv6 addresses alone; the IPv4 address to try then came and went, and each change built the panel's pages again. The
