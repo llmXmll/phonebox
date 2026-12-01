@@ -529,46 +529,75 @@ export function sizeCanvas(c) {
   return [c.getContext('2d'), w, hh, dpr];
 }
 
-/** Draws series as area charts. series: [{ data, color, max }] */
+/**
+ * Draws series as calm area charts: a smooth 2 px line over a faint wash that fades to nothing, and a dot where the
+ * line ends (now). The line is eased with a light [1 4 6 4 1] filter so sampling jitter does not read as a saw; the last
+ * point is kept exact. series: [{ data, color, max }]
+ */
 export function chart(canvas, series, opts = {}) {
   if (!canvas.clientWidth) return;
   if (isMono()) { const c = accentHex(); series = series.map((x) => ({ ...x, color: c })); }
   const [g, w, hh, dpr] = sizeCanvas(canvas);
   g.clearRect(0, 0, w, hh);
   if (opts.grid) {
-    g.strokeStyle = 'rgba(255,255,255,0.06)';
+    g.strokeStyle = 'rgba(255,255,255,0.05)';
     g.lineWidth = 1;
     for (let i = 1; i < 4; i++) { const y = Math.round((hh * i) / 4) + 0.5; g.beginPath(); g.moveTo(0, y); g.lineTo(w, y); g.stroke(); }
   }
-  const top = 4 * dpr, step = w / (HIST - 1);
+  const dot = 3 * dpr, right = w - dot - 2 * dpr, top = dot + 3 * dpr, bottom = hh - 1.5 * dpr;
+  const step = right / (HIST - 1);
   const visible = series.filter(s => s.data.length >= 2);
-  const trace = ({ data, max = 1 }) => {
+  const points = ({ data, max = 1 }) => {
     max = max || 1;
-    const x0 = w - (data.length - 1) * step;
-    const y = v => hh - (Math.min(v, max) / max) * (hh - top);
-    g.beginPath();
-    g.moveTo(x0, y(data[0]));
-    for (let i = 1; i < data.length; i++) g.lineTo(x0 + i * step, y(data[i]));
-    return x0;
+    const n = data.length, x0 = right - (n - 1) * step;
+    const at = (i) => data[Math.max(0, Math.min(n - 1, i))];
+    const eased = data.map((v, i) => (i === n - 1 ? v : (at(i - 2) + 4 * at(i - 1) + 6 * v + 4 * at(i + 1) + at(i + 2)) / 16));
+    return eased.map((v, i) => [x0 + i * step, bottom - (Math.max(0, Math.min(v, max)) / max) * (bottom - top)]);
   };
+  // A monotone cubic through the points: smooth, and never overshoots above a peak or below zero.
+  const trace = (pts) => {
+    const n = pts.length, d = [], m = [];
+    for (let i = 0; i < n - 1; i++) d.push((pts[i + 1][1] - pts[i][1]) / (pts[i + 1][0] - pts[i][0]));
+    m[0] = d[0]; m[n - 1] = d[n - 2];
+    for (let i = 1; i < n - 1; i++) m[i] = (Math.sign(d[i - 1]) + Math.sign(d[i])) * Math.min(Math.abs(d[i - 1]), Math.abs(d[i]), Math.abs(d[i - 1] + d[i]) / 4);
+    g.beginPath();
+    g.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 0; i < n - 1; i++) {
+      const [xa, ya] = pts[i], [xb, yb] = pts[i + 1], dx = (xb - xa) / 3;
+      g.bezierCurveTo(xa + dx, ya + m[i] * dx, xb - dx, yb - m[i + 1] * dx, xb, yb);
+    }
+  };
+  const all = visible.map((s) => [s, points(s)]);
   // Draw all shading first so a higher series cannot paint over a different series' line.
-  for (const s of visible) {
-    const x0 = trace(s);
-    g.lineTo(w, hh);
-    g.lineTo(x0, hh);
+  for (const [s, pts] of all) {
+    trace(pts);
+    g.lineTo(pts[pts.length - 1][0], hh);
+    g.lineTo(pts[0][0], hh);
     g.closePath();
-    const grad = g.createLinearGradient(0, 0, 0, hh);
-    grad.addColorStop(0, s.color + '55');
+    const grad = g.createLinearGradient(0, top, 0, hh);
+    grad.addColorStop(0, s.color + (visible.length > 1 ? '1f' : '33'));
     grad.addColorStop(1, s.color + '00');
     g.fillStyle = grad;
     g.fill();
   }
-  g.lineWidth = 1.6 * dpr;
+  g.lineWidth = 2 * dpr;
   g.lineJoin = 'round';
-  for (const s of visible) {
-    trace(s);
+  g.lineCap = 'round';
+  for (const [s, pts] of all) {
+    trace(pts);
     g.strokeStyle = s.color;
     g.stroke();
+  }
+  // now: a dot on a ring of the page's black, so it reads above the line and the wash
+  for (const [s, pts] of all) {
+    const [x, y] = pts[pts.length - 1];
+    g.beginPath();
+    g.arc(x, y, dot, 0, Math.PI * 2);
+    g.fillStyle = s.color;
+    g.lineWidth = 2 * dpr;
+    g.strokeStyle = '#000';
+    g.stroke();
+    g.fill();
   }
 }
 

@@ -522,7 +522,7 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 
 /* ---------- metric tile ---------- */
 .w-stat { padding: clamp(5px, 9cqh, 10px) clamp(8px, 6cqw, 12px); }
-.w-stat canvas { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 52%; opacity: .5; }
+.w-stat canvas { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 50%; }
 .w-stat .t-val, .w-stat .t-sub { text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
 .t-label { position: relative; font-size: clamp(9px, 12cqh, 11px); letter-spacing: .14em; color: var(--c); font-weight: 700; white-space: nowrap; }
 .t-val { position: relative; margin-top: 1px; white-space: nowrap; }
@@ -566,7 +566,9 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .s-main { display: flex; align-items: baseline; gap: 3px; margin-top: 1px; min-width: 0; }
 .s-main b { font-size: clamp(18px, 15cqh, 34px); font-weight: 500; letter-spacing: -0.02em; }
 .s-main small { font-size: 12.5px; color: var(--muted); }
-.s-main .multi { font-size: 12px; margin-right: 12px; white-space: nowrap; }
+.s-main .multi { font-size: 12px; margin-right: 12px; white-space: nowrap; color: var(--muted); }
+.s-main .multi b { color: var(--text); }
+.s-main .multi .mk { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-inline-end: 5px; vertical-align: .05em; }
 .s-main .multi b { font-size: clamp(13px, 10cqh, 20px); font-weight: 600; }
 .chips { margin-inline-start: auto; display: flex; gap: 5px; flex-wrap: wrap; justify-content: flex-end; overflow: hidden; }
 .chip { font-size: 11px; padding: 3px 7px; border-radius: 8px; background: rgba(255, 255, 255, .06); color: #cdd5df; white-space: nowrap; }
