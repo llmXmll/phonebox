@@ -51,7 +51,7 @@ Windows, Linux and macOS. No root, PhoneBox account or cloud service required.</
 <sub>Example layouts with demo data.</sub></p>
 
 PhoneBox pairs a full-screen **Android app** with a small **desktop agent**. Build your panel in a browser-based
-visual editor: **142 widgets**, **30 templates**, multiple pages and a live preview. Connect several phones with
+visual editor: **142 widgets**, **31 templates**, multiple pages and a live preview. Connect several phones with
 their own layouts, or switch one phone between paired computers.
 
 ## What you can do
@@ -236,6 +236,10 @@ Free code signing provided by [SignPath.io](https://about.signpath.io/), certifi
   [release workflow](.github/workflows/release.yml). Every signing request requires manual approval.
   Bundled runtime and library notices are in [THIRD-PARTY-NOTICES.txt](agent/PhoneBox.Agent/THIRD-PARTY-NOTICES.txt).
 - **Android app:** release APKs use the project's own signing key, independently of SignPath.
+- **This fork (llmXmll/phonebox):** its releases (`fork-release.yml`) carry a phone app built from the fork and signed
+  with the fork's own key, the secret `PHONE_APP_SIGNING_KEY` made once by `tools/make-android-signing-key.sh`.
+  Android updates an app only with one signed by the same key, so a phone coming from upstream's app uninstalls it
+  once: `setup.sh --replace-app`. The macOS agent is signed ad hoc unless the `MACOS_SIGNING_P12_*` secrets are set.
 - **Team roles:** committer, reviewer and signing approver: [ersinkoc](https://github.com/ersinkoc).
   Pull requests from other contributors are reviewed before merging.
 - **Privacy:** see the [privacy policy](PRIVACY.md).

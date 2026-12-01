@@ -246,8 +246,18 @@ test('global font and font scale affect widgets proportionally without compoundi
   const scaledSec=parseFloat(await css(page.locator('.w-clock .sec'),'fontSize'));
   const scaledDate=parseFloat(await css(page.locator('.w-clock .date'),'fontSize'));
   const scaledAudioTitle=parseFloat(await css(page.locator('.w-audio-mixer .w-title'),'fontSize'));
-  expect(scaledClock).toBeCloseTo(baseClock*1.5,0);
-  expect(scaledSec).toBeCloseTo(baseSec*1.5,0);
+  // the time grows with the scale while there is room (style.css .clock): up to its width cap (--cw), and only as far as
+  // the status line and the date, grown by the scale too, leave it height; so it never spills out of the widget
+  const clock=await page.locator('.w-clock').evaluate(w=>{
+    const cs=getComputedStyle(w),time=w.querySelector('.clock'),tf=parseFloat(getComputedStyle(time).getPropertyValue('--tf'));
+    const inner=w.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight),high=w.clientHeight-parseFloat(cs.paddingTop)-parseFloat(cs.paddingBottom);
+    // (the time starts .03em left of the box on purpose: optical alignment of the first figure)
+    const box=w.getBoundingClientRect(),inside=[...w.children].filter(e=>e.offsetParent).every(e=>{const r=e.getBoundingClientRect(),slack=1+.03*parseFloat(getComputedStyle(e).fontSize);return r.left>=box.left-slack&&r.right<=box.right+1&&r.top>=box.top-1&&r.bottom<=box.bottom+1;});
+    return {cap:parseFloat(cs.getPropertyValue('--cw'))*inner/100,room:(.84-(.84-tf)*1.5)*high,inside};
+  });
+  expect(scaledClock).toBeCloseTo(Math.min(baseClock*1.5,clock.cap,clock.room),0);
+  expect(clock.inside).toBe(true);
+  expect(scaledSec).toBeCloseTo(scaledClock*baseSec/baseClock,0);
   expect(scaledDate).toBeCloseTo(baseDate*1.5,0);
   expect(scaledAudioTitle).toBeCloseTo(baseAudioTitle*1.5,0);
   expect(await css(page.locator('.w-note'),'fontFamily')).toMatch(/Mono|monospace/i);
@@ -337,3 +347,38 @@ test('compact 4-limit quota percentage text scales with widget fontScale',async(
   expect(scaledPct).toBeCloseTo(33, 0);
 });
 
+test('every widget in the accent colour paints metric and widget colours with the accent',async({page})=>{
+  const pages=[{id:'appearance',title:'Appearance',widgets:[
+    {id:'stat',type:'stat',x:0,y:0,w:6,h:6,options:{metric:'gpu'}},
+    {id:'note',type:'note',x:6,y:0,w:6,h:6,options:{text:'Appearance sample',color:'#22c55e'}}
+  ]}];
+  // the tile's own colour (--c) is what paints its chart; the label above it stays in a text colour either way
+  const tile=page.locator('.w-stat').first();
+  const metric=()=>tile.evaluate(n=>getComputedStyle(n).getPropertyValue('--c').trim());
+  await show(page,{pages,display:{accent:'#e5243b'}});
+  await expect.poll(metric).not.toBe('rgb(229, 36, 59)');
+  expect(await css(tile.locator('.t-label'),'color')).not.toBe('rgb(229, 36, 59)');
+
+  await show(page,{pages,display:{accent:'#e5243b',mono:true}});
+  await expect(page.locator('html')).toHaveAttribute('data-mono','');
+  await expect.poll(metric).toBe('rgb(229, 36, 59)');
+  expect(await css(tile.locator('.t-label'),'color')).not.toBe('rgb(229, 36, 59)');
+  expect(await page.locator('.w-note').evaluate(n=>getComputedStyle(n).getPropertyValue('--n').trim())).toBe('rgb(229, 36, 59)');
+});
+
+test('long meter names give way to their figures and three drives share one row',async({page})=>{
+  const pages=[{id:'appearance',title:'Appearance',widgets:[
+    {id:'meters',type:'meters',x:0,y:0,w:4,h:4,options:{}},
+    {id:'note',type:'note',x:4,y:0,w:3,h:3,options:{text:'Appearance sample'}}
+  ]}];
+  await show(page,{pages});
+  const rows=page.locator('.w-meters .m-row');
+  await expect(rows.first()).toBeVisible();
+  for (const row of await rows.all()) {
+    const [name,figure]=[row.locator('span').first(),row.locator('span').last()];
+    const a=await name.boundingBox(), b=await figure.boundingBox();
+    expect(a.x+a.width).toBeLessThanOrEqual(b.x);
+  }
+  const tops=await page.locator('.w-meters .disks > *').evaluateAll(els=>els.map(e=>Math.round(e.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+});

@@ -156,8 +156,9 @@ test('Arabic panel keeps controls, measurements and signed temperatures in physi
   const bounds = await page.locator('.w-clock').evaluate(box => {
     const outer = box.getBoundingClientRect();
     const parts = [...box.querySelectorAll('.clock span')].map(part => part.getBoundingClientRect());
-    return [parts[0].left >= outer.left, parts.at(-1).right <= outer.right + 1,
-      parts.slice(1).every((part, index) => part.left >= parts[index].right - 1)];
+    // hours, colon, minutes and seconds in reading order; the day period sits over the seconds, after the minutes
+    return [parts[0].left >= outer.left, Math.max(...parts.map(part => part.right)) <= outer.right + 1,
+      parts.slice(1, 4).every((part, index) => part.left >= parts[index].right - 1) && parts[4].left >= parts[2].right - 1];
   });
   expect(bounds).toEqual([true, true, true]);
   const ordered = page.locator('.m-controls [data-media], .m-controls .vol');
@@ -193,5 +194,5 @@ test('the index names itself and puts its filter icon on the right in Arabic', a
   const input = await page.locator('#idxFilter').boundingBox();
   expect(icon.x, 'the filter icon follows the writing direction').toBeGreaterThan(input.x + input.width / 2);
   const text = await page.locator('#idxFilter').evaluate((el) => getComputedStyle(el).paddingInlineStart);
-  expect(text, 'and the text starts clear of it').toBe('30px');
+  expect(text, 'and the text starts clear of it').toBe('34px');
 });

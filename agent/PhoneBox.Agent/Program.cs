@@ -143,6 +143,7 @@ AddMonitor<SessionLockMonitor>(builder.Services);
 AddMonitor<UpdateService>(builder.Services);
 AddMonitor<PrivacyMonitor>(builder.Services);
 AddMonitor<CalendarMonitor>(builder.Services);
+AddMonitor<ClaudeSchedules>(builder.Services);
 AddMonitor<DockerMonitor>(builder.Services);
 AddMonitor<ObsMonitor>(builder.Services);
 AddMonitor<DiscordMonitor>(builder.Services);
@@ -347,7 +348,7 @@ app.MapGet("/api/pair", (HttpRequest req, ConfigStore cfg) =>
 app.MapGet("/api/wake/macs", () => Results.Json(new { macs = WakeOnLan.LocalMacs() }));
 
 // Pairing without USB (see PairingCodes). Start and cancel are local only (settings page); the phone claims over Wi-Fi.
-app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
+app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes, UpdateService updates) =>
 {
     if (!cfg.Get().Lan.Enabled || lanCert is null)
         return Results.Json(new { enabled = false, configured = cfg.Get().Lan.Enabled });
@@ -355,9 +356,7 @@ app.MapPost("/api/pair/start", (ConfigStore cfg, PairingCodes codes) =>
     var hosts = Lan.Addresses();
     var fingerprint = Lan.Fingerprint(lanCert);
     var link = PairingCodes.Link(Environment.MachineName, fingerprint, lanCfg.Port, hosts, code);
-    // a fork build (0.10.4.2) carries upstream's app of its first three parts, under upstream's tag
-    var appVersion = UpdateService.AppBase(AppPaths.Version.Split('-')[0]);
-    var apk = $"https://github.com/{UpdateConfig.UpstreamRepo}/releases/download/v{appVersion}/PhoneBox-{appVersion}.apk";
+    var apk = UpdateService.PairingApk(AppPaths.Version, cfg.Get().Updates.Repo, updates.LatestApk);
     return Results.Json(new
     {
         enabled = true,
@@ -423,13 +422,15 @@ app.MapGet("/panel/{*file}", (string? file, HttpRequest req) =>
 {
     if (string.IsNullOrEmpty(file) && !req.Path.Value!.EndsWith('/')) return Results.Redirect("/panel/" + req.QueryString);
     file = string.IsNullOrEmpty(file) ? "index.html" : file;
-    // index.html, main.js, style.css… and the widget modules in widgets/
-    if (!System.Text.RegularExpressions.Regex.IsMatch(file, @"^(widgets/)?[A-Za-z0-9_.-]+$") || file.Contains("..")) return Results.NotFound();
+    // index.html, main.js, style.css… the widget modules in widgets/ and the typeface in fonts/
+    if (!System.Text.RegularExpressions.Regex.IsMatch(file, @"^((widgets|fonts)/)?[A-Za-z0-9_.-]+$") || file.Contains("..")) return Results.NotFound();
     var type = Path.GetExtension(file) switch
     {
         ".html" => "text/html; charset=utf-8",
         ".js" => "text/javascript; charset=utf-8",
         ".css" => "text/css; charset=utf-8",
+        ".woff2" => "font/woff2",
+        ".txt" => "text/plain; charset=utf-8",
         _ => "application/octet-stream",
     };
     return AppPaths.Resource("www/" + file) is { } s ? Results.Stream(s, type) : Results.NotFound();
@@ -701,6 +702,8 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true)
 
 // Upcoming calendar events (Agenda widget); the feed URLs stay here.
 app.MapGet("/api/calendar", (CalendarMonitor cal) => Results.Json(cal.Snapshot()));
+// The Claude desktop app's scheduled tasks (Claude tasks widget), read from this computer's disk.
+app.MapGet("/api/claude/schedules", (ClaudeSchedules s) => Results.Json(s.Snapshot()));
 
 // Headlines for the Feeds widget; the feed and article addresses stay here, the phone opens an article by its id.
 app.MapGet("/api/feeds", (FeedMonitor feeds) =>

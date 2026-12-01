@@ -5,10 +5,14 @@ name: fork release
 #
 # Every day, and when run by hand: when upstream (ersinkoc/phonebox) has published a release newer than this fork's
 # version, its tag is merged into main and pushed (a conflict stops the run and nothing is released). Then, when main
-# has changed since this fork's last release, the macOS agent is built and tested, and released as v<upstream>.<n>
-# (0.10.4.1, 0.10.4.2, ...), next to upstream's own phone app of that version (same signing key, so it updates the
-# app already on the phone). Each agent on a Mac then sees the release, has Claude review its code changes, and shows
-# the popup; nothing installs before it is clicked.
+# has changed since this fork's last release, the macOS agent and the phone app are built from main and released as
+# v<upstream>.<n> (0.10.4.1, 0.10.4.2, ...). Each agent on a Mac then sees the release, has Claude review its code
+# changes, and shows the popup; nothing installs before it is clicked.
+#
+# Phone app: built from this fork's code (the panel's look and its widgets live inside the app) and signed with this
+# fork's own key, the secret PHONE_APP_SIGNING_KEY (tools/make-android-signing-key.sh, run once). Android updates an
+# app only with one signed by the same key, so the first time the phone's app from upstream is uninstalled once
+# (setup.sh --replace-app). Without the secret the release carries upstream's own app of that version, as before.
 #
 # Machines: the agent is built on an Apple silicon Mac, where the released agent itself is smoke tested. When GitHub
 # has none free, the job waits about 15 minutes and gives up ("not acquired by Runner ... capacity constraints");
@@ -17,6 +21,7 @@ name: fork release
 # the Intel Mac only stands in for a machine that never came.
 #
 # A pull request that changes this workflow runs it as a dry run: everything but the push, the tag and the release.
+# Without the PHONE_APP_SIGNING_KEY secret, the dry run signs the phone app with a throwaway key from the same script.
 #
 # Signing: with the secrets MACOS_SIGNING_P12_BASE64 and MACOS_SIGNING_P12_PASSWORD the agent is signed with that
 # certificate (macOS then keeps the Accessibility permission across updates); without them it is signed ad hoc, and
@@ -31,6 +36,7 @@ on:
     paths:
       - .github/workflows/fork-release.yml
       - .github/actions/build-fork-mac-agent/**
+      - tools/make-android-signing-key.sh
   workflow_dispatch:
     inputs:
       force:
@@ -181,10 +187,119 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
+  # The phone app, built from the same commit as the agent and signed with this fork's own key (see the top).
+  apk:
+    name: Phone app (this fork's build)
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'yes'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      built: ${{ steps.build.outputs.built }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      KEY: ${{ secrets.PHONE_APP_SIGNING_KEY }}
+    steps:
+      - name: Signing key
+        id: key
+        run: |
+          if [ -z "$KEY" ] && [ "$DRY_RUN" != true ]; then
+            echo "::notice::No PHONE_APP_SIGNING_KEY secret, so this release carries upstream's phone app. Run tools/make-android-signing-key.sh once to release your own."
+            echo "use=no" >> "$GITHUB_OUTPUT"
+          else
+            echo "use=yes" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.key.outputs.use == 'yes'
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.key.outputs.use == 'yes'
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: gradle
+      # A failure here stops the release (the publish job needs this one): with the secret set, a release never falls
+      # back to upstream's app, which the phone, by then on this fork's key, could not install.
+      - name: Build and sign
+        id: build
+        if: steps.key.outputs.use == 'yes'
+        working-directory: android
+        run: |
+          set -euo pipefail
+          umask 077
+          store="$RUNNER_TEMP/phone-app.p12"
+          if [ -n "$KEY" ]; then
+            PHONEBOX_STORE_PASSWORD="${KEY%%:*}"
+            echo "::add-mask::$PHONEBOX_STORE_PASSWORD"
+            printf '%s' "${KEY#*:}" | base64 -d > "$store" || { echo "::error::PHONE_APP_SIGNING_KEY is not in the form the key script writes (password:base64). Run tools/make-android-signing-key.sh again; it stores the same key."; exit 1; }
+          else
+            ../tools/make-android-signing-key.sh --out "$RUNNER_TEMP/throwaway-key" --no-upload
+            mv "$RUNNER_TEMP/throwaway-key/phonebox-phone-app.p12" "$store"
+            PHONEBOX_STORE_PASSWORD="$(cat "$RUNNER_TEMP/throwaway-key/phonebox-phone-app.password")"
+            echo "::notice::Dry run without the PHONE_APP_SIGNING_KEY secret: the phone app is signed with a throwaway key."
+          fi
+          export PHONEBOX_STORE_FILE="$store" PHONEBOX_STORE_PASSWORD PHONEBOX_KEY_ALIAS=phonebox PHONEBOX_KEY_PASSWORD="$PHONEBOX_STORE_PASSWORD"
+          if ! keytool -list -keystore "$store" -storetype PKCS12 -storepass:env PHONEBOX_STORE_PASSWORD -alias phonebox >/dev/null 2>&1; then
+            echo "::error::PHONE_APP_SIGNING_KEY does not open as a key named phonebox. Run tools/make-android-signing-key.sh again; it stores the same key."
+            exit 1
+          fi
+
+          # Version: x.y.z.n as the name (the agent compares it with its own); upstream's code * 1000 + n as the code, so
+          # every fork build updates the one before it, and upstream's next version (a higher code) comes after them all.
+          gradle=app/build.gradle.kts
+          code="$(sed -n 's/^ *versionCode = \([0-9][0-9]*\)$/\1/p' "$gradle")"
+          n="${VERSION##*.}"
+          if [ -z "$code" ] || [ "$n" -ge 1000 ]; then echo "::error::cannot set the app's version (versionCode '$code', build $n)"; exit 1; fi
+          sed -i -e "s/^\( *versionCode = \)[0-9][0-9]*$/\1$((code * 1000 + n))/" \
+                 -e "s/^\( *versionName = \)\"[^\"]*\"$/\1\"$VERSION\"/" "$gradle"
+          if ! grep -qx " *versionCode = $((code * 1000 + n))" "$gradle" || ! grep -qx " *versionName = \"$VERSION\"" "$gradle"; then
+            echo "::error::the app's version was not set in $gradle"; exit 1
+          fi
+
+          chmod +x gradlew
+          ./gradlew assembleRelease --console=plain
+          apk=app/build/outputs/apk/release/app-release.apk
+
+          # check what was built: one signer, the key above (not Gradle's debug key), the package and the version
+          tools="$ANDROID_HOME/build-tools/$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -V | tail -n1)"
+          want="$(keytool -exportcert -keystore "$store" -storetype PKCS12 -storepass:env PHONEBOX_STORE_PASSWORD -alias phonebox 2>/dev/null | sha256sum | cut -d' ' -f1)"
+          echo "apksigner from $tools"
+          if ! verified="$("$tools/apksigner" verify --verbose --print-certs "$apk" 2>&1)"; then
+            printf '%s\n' "$verified"; echo "::error::apksigner does not verify the built app"; exit 1
+          fi
+          printf '%s\n' "$verified"
+          # every signer certificate apksigner names (per scheme or SDK range, so the same one can appear more than once)
+          signers="$(printf '%s\n' "$verified" | grep -i 'certificate SHA-256 digest' | grep -oiE '[0-9a-f]{64}' | tr 'A-F' 'a-f' | sort -u | paste -sd' ' -)"
+          if [ "$signers" != "$want" ]; then echo "::error::the app is not signed with PHONE_APP_SIGNING_KEY alone (signers: ${signers:-none}; key: $want)"; exit 1; fi
+          badging="$("$tools/aapt2" dump badging "$apk" | head -n1)"
+          echo "$badging"
+          case "$badging" in
+            *"name='net.oxog.phonebox.deskpanel' versionCode='$((code * 1000 + n))' versionName='$VERSION'"*) ;;
+            *) echo "::error::unexpected package or version in the built app"; exit 1 ;;
+          esac
+          echo "Signed with the key whose certificate SHA-256 is $want"
+
+          mkdir -p ../dist
+          cp "$apk" "../dist/PhoneBox-$VERSION.apk"
+          echo "built=yes" >> "$GITHUB_OUTPUT"
+      - name: Remove the signing key
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/phone-app.p12" "$RUNNER_TEMP/throwaway-key"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: steps.build.outputs.built == 'yes'
+        with:
+          name: phone-app
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
+
   publish:
-    needs: [prepare, mac, mac-intel]
+    needs: [prepare, mac, mac-intel, apk]
     if: >-
       !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'yes' &&
+      needs.apk.result == 'success' &&
       (needs.mac.result == 'success' || (needs.mac.outputs.started != 'true' && needs.mac-intel.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
@@ -196,16 +311,28 @@ jobs:
       VERSION: ${{ needs.prepare.outputs.version }}
       BASE: ${{ needs.prepare.outputs.base }}
       BUILT_ON: ${{ needs.mac.result == 'success' && 'arm64' || 'intel' }}
+      APP: ${{ needs.apk.outputs.built == 'yes' && 'fork' || 'upstream' }}
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: agent-${{ env.BUILT_ON }}
           path: dist
 
-      - name: Add upstream's phone app and the checksums
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        if: env.APP == 'fork'
+        with:
+          name: phone-app
+          path: dist
+
+      - name: Add the phone app and the checksums
         run: |
           set -euo pipefail
           [ -f "dist/PhoneBoxAgent-$VERSION-osx-arm64.zip" ] || { echo "::error::dist/PhoneBoxAgent-$VERSION-osx-arm64.zip is missing"; ls -l dist; exit 1; }
+          if [ "$APP" = fork ]; then
+            [ -f "dist/PhoneBox-$VERSION.apk" ] || { echo "::error::dist/PhoneBox-$VERSION.apk is missing"; ls -l dist; exit 1; }
+            (cd dist && sha256sum -- * > "SHA256SUMS-$VERSION.txt" && cat "SHA256SUMS-$VERSION.txt")
+            exit 0
+          fi
           mkdir -p up
           gh release download "v$BASE" --repo "$UPSTREAM" --dir up --pattern "PhoneBox-$BASE.apk" --pattern "SHA256SUMS-$BASE.txt"
           # upstream's app, checked against upstream's own checksum before it is passed on (no line: sha256sum fails)
@@ -235,6 +362,12 @@ jobs:
             fi
             echo "Your agent has Claude review the code changes of this release before it offers to install it."
             echo
+            if [ "$APP" = fork ]; then
+              echo "The phone app is built from this fork too, signed with this fork's own key. Coming from upstream's app, the phone needs it uninstalled once: run setup.sh with --replace-app, or uninstall PhoneBox on the phone and install this release's app."
+            else
+              echo "The phone app is upstream's own build of $BASE."
+            fi
+            echo
             echo "## Upstream release notes"
             echo
             gh release view "v$BASE" --repo "$UPSTREAM" --json body --jq .body
@@ -244,5 +377,5 @@ jobs:
       - name: Dry run
         if: env.DRY_RUN == 'true'
         run: |
-          echo "::notice::Dry run: v$VERSION (upstream $BASE, built on $BUILT_ON) would be released with these files:"
+          echo "::notice::Dry run: v$VERSION (upstream $BASE, built on $BUILT_ON, $APP phone app) would be released with these files:"
           ls -l dist

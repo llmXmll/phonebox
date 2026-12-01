@@ -2,6 +2,29 @@
 
 ## Unreleased
 
+- **Claude dock** template: the Claude desktop app's scheduled tasks (the next one big, with a countdown, then the
+  rest; paused and manual ones dimmed), the Claude usage ring, a focus timer and the AI sessions on one page. The agent
+  reads the tasks from `~/.claude/scheduled-tasks/<name>/SKILL.md` (name and description) and the app's
+  `scheduled-tasks.json` files (cron, enabled, last run), works out each next run from the cron in local time, and
+  puts the list in the push store as `claude.tasks` when it changes, so the page's Custom HTML widget shows it with the
+  panel already on the phone. With Settings › Display › Theme on AMOLED black the board turns pure black and its figures take the
+  accent colour (the theme and accent go along in the push value). Read only: no task is started or changed, and prompts never leave the computer. Also at
+  `GET /api/claude/schedules`.
+- Panel: a new typeface, **Reddit Sans** (SIL Open Font License), bundled in the app so it looks the same on every
+  phone: a calm grotesque with round dots and clear figures that keep their width as they tick. Latin, Latin Extended
+  and Vietnamese; other scripts keep the system font. It is registered as `PhoneBox Sans` in `/panel/fonts.css`, which
+  the settings page shares, so a later change of typeface touches only that file.
+- Panel: a calmer clock (a regular-weight time, round colon dots, the seconds on its baseline), ring captions in white
+  and grey, session rows that show whole rows only, and grey section labels; the accent colour stays on the data.
+- Charts: calmer graphs. A smooth 2 px line (a monotone curve that never overshoots, with sampling jitter eased
+  out; the latest value stays exact) over a faint wash that fades out, and a dot marking now. Stat graphs are no
+  longer dimmed, and the values in a chart's header are white with a small coloured dot instead of coloured text.
+- Display: **Paint every widget in the accent colour** (`display.mono`, off by default). CPU, GPU, RAM and network
+  colours, charts, dials, notes, deck keys and the visualizer all take the accent colour, so AMOLED black with
+  a red accent gives an all red panel. Warning colours on dials (80% and 95%) stay as they are.
+- Panel: text fits its room. In meters a long name (a GPU, a drive) is cut with … and its figure keeps its space;
+  drives share one row while each gets 56 px; a session list that runs past the card fades out instead of ending in
+  a half row.
 - Updates: a **security review by Claude** before an update is offered (on by default, `updates.securityReview`).
   When a new release is found, the code changes between the installed version and the new one (GitHub's compare of
   the two tags) go to Claude (`claude-opus-5-5`) through the Claude Code CLI when it is installed and signed in, or the
@@ -20,6 +43,16 @@
   build runs on an Intel Mac: the arm64 agent's signature and architecture are checked and the same code is smoke
   tested as osx-x64. A pull request that changes the workflow runs it as a dry run. Upstream's demo website
   (`pages.yml`) only deploys on upstream.
+- Fork releases build the **phone app from the fork too**, so the fork's panel changes reach the phone. It is signed
+  with the fork's own key, the secret `PHONE_APP_SIGNING_KEY` that `tools/make-android-signing-key.sh` makes once
+  (a backup stays in `~/PhoneBox-phone-app-key`; running it again stores the same key again). The release checks the
+  app's signer against that key and names it `x.y.z.n` (version code: upstream's × 1000 + n). Without the secret a
+  release carries upstream's app, as before. Android updates an app only with one signed by the same key, so the
+  phone's app from upstream is uninstalled once: `setup.sh --replace-app` does it (or setup asks), and when the update
+  popup meets the other key it says what to do instead of adb's last line. The agent compares a four-part phone app
+  with the whole release version, its pairing page links the app of its own release (built from source: the app its
+  updater installs), and a phone given the app by Install the phone app after that uninstall no longer keeps the failed
+  update offered.
 - Home Assistant dashboard: an open dashboard no longer loads again every few minutes, nor when the phone turns upright
   or back. With a `.local` address the agent asked Windows for any address of the name, which often answered with its
   IPv6 addresses alone; the IPv4 address to try then came and went, and each change built the panel's pages again. The

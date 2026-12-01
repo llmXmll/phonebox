@@ -65,6 +65,10 @@ Last updated: 2026-11-26 (PhoneBox 0.9.30).
   load comes from the GPU usage counters in other processes' `/proc/<pid>/fdinfo` (the counters only, nothing those
   programs draw or compute); processes of other users are read only when Linux allows the agent to read them (normally
   as root or with `CAP_SYS_PTRACE`).
+- **Claude desktop app scheduled tasks**: the agent reads `~/.claude/scheduled-tasks/*/SKILL.md` (only the `name`
+  and `description` lines) and the app's `scheduled-tasks.json` files (cron, enabled, last run) every minute, and keeps
+  the list in the push store as `claude.tasks` (saved like any pushed value) for the Claude dock page. Prompts, folders
+  and permissions stay on the computer; nothing is sent anywhere else.
 - **Claude Code conversation** (off by default): with Settings › Claude Code › "Show the conversation on the phone" on,
   tapping a Claude Code session in the sessions widget asks the agent for its last 30 messages (your prompts and
   Claude's replies, each cut at 4000 characters) and its last 12 steps. The agent reads them from that chat's file in

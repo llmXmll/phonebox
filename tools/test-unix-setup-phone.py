@@ -67,7 +67,14 @@ else:
            if [ "$PHONEBOX_TEST_MODE" = two-devices ]; then printf 'other-phone\tdevice\n'; fi ;;
   -s) case "$3:$4" in
         shell:getprop) echo 34 ;;
-        install:-r) printf '%s' "$2" > "$PHONEBOX_TEST_ROOT/phone-installed"; echo Success ;;
+        install:-r)
+          # other-key: the phone has an app signed with another key until it is uninstalled
+          if [ "$PHONEBOX_TEST_MODE" = other-key ] && [ ! -e "$PHONEBOX_TEST_ROOT/phone-uninstalled" ]; then
+            echo 'Failure [INSTALL_FAILED_UPDATE_INCOMPATIBLE: Existing package signatures do not match newer version]'
+            exit 1
+          fi
+          printf '%s' "$2" > "$PHONEBOX_TEST_ROOT/phone-installed"; echo Success ;;
+        uninstall:net.oxog.phonebox.deskpanel) touch "$PHONEBOX_TEST_ROOT/phone-uninstalled"; echo Success ;;
       esac ;;
 esac''')
         stub('nohup', 'touch "$PHONEBOX_TEST_ROOT/agent-started"')
@@ -122,6 +129,25 @@ esac''')
             with self.subTest(version=version), tempfile.TemporaryDirectory() as directory:
                 result = self.install('valid', Path(directory), expected_code=1, version=version)
                 self.assertIn('unexpected version', result.stderr)
+
+    def test_an_app_signed_with_another_key_is_kept_unless_replacing_is_asked_for(self):
+        # unattended, the answer is the default: keep the old app and its settings
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.install('other-key', root)
+            self.assertIn('signed with a different key', result.stdout)
+            self.assertIn('--replace-app', result.stdout)
+            self.assertFalse((root / 'phone-uninstalled').exists())
+            self.assertFalse((root / 'phone-installed').exists())
+
+    def test_replace_app_swaps_an_app_signed_with_another_key(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.install('other-key', root, options=('--replace-app',))
+            self.assertIn('Uninstalling the old PhoneBox app', result.stdout)
+            self.assertIn('PhoneBox app installed on the phone', result.stdout)
+            self.assertTrue((root / 'phone-uninstalled').exists())
+            self.assertEqual((root / 'phone-installed').read_text(), 'fixture-phone')
 
     def test_ignored_device_is_never_installed_even_with_an_explicit_serial(self):
         for options in ((), ('--serial', 'fixture-phone')):

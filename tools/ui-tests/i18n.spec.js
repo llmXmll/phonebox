@@ -372,8 +372,9 @@ for (const [language, direction, periods] of [['ar', 'rtl', ['ص', 'م']], ['en'
       const { left, right, midpoint, ordered } = await clock.evaluate((row) => {
         const { left, right } = row.getBoundingClientRect();
         const parts = [...row.children].map((part) => part.getBoundingClientRect());
-        return { left, right, midpoint: (parts[0].left + parts.at(-1).right) / 2,
-          ordered: parts.every((part, i) => i === 0 || part.left >= parts[i - 1].right - 1) };
+        // hours, colon, minutes and seconds in reading order; the day period sits over the seconds, after the minutes
+        return { left, right, midpoint: (parts[0].left + Math.max(...parts.map((part) => part.right))) / 2,
+          ordered: parts.slice(0, 4).every((part, i) => i === 0 || part.left >= parts[i - 1].right - 1) && parts[4].left >= parts[2].right - 1 };
       });
       expect(ordered).toBe(true);
       expect(Math.abs(midpoint - (left + right) / 2)).toBeLessThan(2);
