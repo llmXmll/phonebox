@@ -2080,3 +2080,49 @@ body.controls-top .ap-foot { order: -1; margin-bottom: 4px; }
 .pt-note { margin: auto; font-size: 12px; color: var(--muted); text-align: center; padding: 0 8px; }
 .pt-est { font-size: 10px; color: var(--muted); opacity: .85; text-align: center; }
 .pt-note[hidden], .pt-est[hidden], .pt-next[hidden], .pt-list[hidden] { display: none; }
+
+/* ---------- Studio theme (Settings › Display): dark iOS-like materials ----------
+   True black behind raised grey cards with large continuous corners and no borders; the accent is used for data only
+   (rings, bars, charts, labels); big rounded numerals; no glows; widgets give a little under a finger. */
+body[data-theme="studio"] {
+  --bg: #000; --card: #1c1c1e; --card-hi: #2c2c2e; --line: transparent;
+  --text: #fff; --muted: rgba(235, 235, 245, .6); --dim: rgba(235, 235, 245, .3);
+  --studio-ease: cubic-bezier(.32, .72, 0, 1);
+  --studio-num: ui-rounded, "SF Pro Rounded", "Nunito", "Inter Display", "Google Sans", Roboto, system-ui, sans-serif;
+  font-family: "Inter", "Google Sans Text", Roboto, system-ui, sans-serif;
+  letter-spacing: -0.01em;
+}
+body[data-theme="studio"]::before { display: none; }
+body[data-theme="studio"] .grid { gap: 10px; }
+body[data-theme="studio"] .card {
+  background: var(--card); border: 0; border-radius: clamp(14px, 9cqmin, 26px);
+  box-shadow: inset 0 .5px 0 rgba(255, 255, 255, .06);
+  transition: transform .45s var(--studio-ease), background-color .3s ease;
+}
+body[data-theme="studio"] .w:active > .card, body[data-theme="studio"] .card:active { transform: scale(.975); }
+/* headers: quiet grey captions, like the cards in a weather app; the colour is kept for the data itself */
+body[data-theme="studio"] :is(.w-title, .t-label, .s-label, .g-label) { color: var(--muted); letter-spacing: .04em; font-weight: 600; font-size: clamp(10px, 11cqh, 12px); }
+body[data-theme="studio"] .w-sub, body[data-theme="studio"] .s-name { color: var(--muted); }
+/* numerals */
+body[data-theme="studio"] :is(.t-val b, .s-main b, .g-val, .wx-temp, .clock, .ct-n, .aq-v, .pv) { font-family: var(--studio-num); font-weight: 600; letter-spacing: -0.035em; }
+body[data-theme="studio"] .t-val b { font-size: clamp(18px, 34cqh, 48px); }
+body[data-theme="studio"] .t-val small, body[data-theme="studio"] .s-main small { font-weight: 500; }
+body[data-theme="studio"] .w-stat .t-val, body[data-theme="studio"] .w-stat .t-sub { text-shadow: none; }
+body[data-theme="studio"] .w-stat canvas { opacity: .85; height: 46%; }
+/* rings like an activity ring: thick, round, on a track of their own colour */
+body[data-theme="studio"] :is(.g-dial, .q-dial) .bg { stroke: color-mix(in srgb, var(--qc, var(--q, var(--accent))) 20%, #000); stroke-width: 12; }
+body[data-theme="studio"] :is(.g-dial, .q-dial) .fg { stroke-width: 12; filter: none; transition: stroke-dashoffset 1s var(--studio-ease); }
+/* bars are capsules */
+body[data-theme="studio"] .track { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--c, var(--accent)) 18%, #2c2c2e); }
+body[data-theme="studio"] .track i { border-radius: 99px; transition: width .9s var(--studio-ease); }
+body[data-theme="studio"] .m-row span:last-child { color: var(--text); font-weight: 500; }
+/* lists sit on the card as grouped rows */
+body[data-theme="studio"] :is(.sess, .pl-i, .ib-i, .fd-i) { background: var(--card-hi); border-radius: 12px; }
+body[data-theme="studio"] .q-card { background: var(--card); border: 0; border-radius: clamp(14px, 9cqmin, 26px); }
+body[data-theme="studio"] .q-plan { border-radius: 99px; }
+/* notes: a solid tint, like a sticky note in dark mode */
+body[data-theme="studio"] .w-note { background: color-mix(in srgb, var(--n) 22%, #1c1c1e); border: 0; }
+body[data-theme="studio"] .note-t { color: #fff; font-weight: 500; }
+/* page dots */
+body[data-theme="studio"] #dots i { background: rgba(255, 255, 255, .3); }
+body[data-theme="studio"] #dots i.on { background: #fff; }

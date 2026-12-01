@@ -352,3 +352,18 @@ test('every widget in the accent colour paints metric and widget colours with th
   await expect.poll(()=>css(label,'color')).toBe('rgb(229, 36, 59)');
   expect(await page.locator('.w-note').evaluate(n=>getComputedStyle(n).getPropertyValue('--n').trim())).toBe('rgb(229, 36, 59)');
 });
+
+test('the Studio theme gives raised borderless cards, quiet captions and thick rings',async({page})=>{
+  const pages=[{id:'appearance',title:'Appearance',widgets:[
+    {id:'stat',type:'stat',x:0,y:0,w:6,h:6,options:{metric:'cpu'}},
+    {id:'gauge',type:'gauge',x:6,y:0,w:3,h:6,options:{metric:'gpu'}},
+    {id:'note',type:'note',x:9,y:0,w:3,h:6,options:{text:'Appearance sample'}}
+  ]}];
+  await show(page,{pages,display:{theme:'studio'}});
+  await expect(page.locator('body')).toHaveAttribute('data-theme','studio');
+  const stat=page.locator('.w-stat');
+  await expect.poll(()=>css(stat,'backgroundColor')).toBe('rgb(28, 28, 30)');
+  expect(await css(stat,'borderTopWidth')).toBe('0px');
+  expect(await css(page.locator('.w-stat .t-label'),'color')).toBe('rgba(235, 235, 245, 0.6)');
+  expect(await css(page.locator('.g-dial .fg'),'strokeWidth')).toBe('12px');
+});

@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Display: a **Studio** theme. Raised dark grey cards with large rounded corners and no borders on true black,
+  quiet grey captions, big rounded numbers, thick rings on a track of their own colour, capsule bars, grouped list
+  rows and a gentle press. With **Paint every widget in the accent colour** and a red accent it is red on black.
 - Display: **Paint every widget in the accent colour** (`display.mono`, off by default). CPU, GPU, RAM and network
   colours, charts, dials, labels, notes, deck keys and the visualizer all take the accent colour, so AMOLED black with
   a red accent gives an all red panel. Warning colours on dials (80% and 95%) stay as they are.
