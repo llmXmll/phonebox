@@ -4,11 +4,19 @@ name: fork release
 # review and its update popup included) instead of upstream's release builds.
 #
 # Every day, and when run by hand: when upstream (ersinkoc/phonebox) has published a release newer than this fork's
-# version, its tag is merged into main (a conflict stops the run and nothing is released). Then, when main has
-# changed since this fork's last release, the macOS agent is built and tested, and released as v<upstream>.<n>
+# version, its tag is merged into main and pushed (a conflict stops the run and nothing is released). Then, when main
+# has changed since this fork's last release, the macOS agent is built and tested, and released as v<upstream>.<n>
 # (0.10.4.1, 0.10.4.2, ...), next to upstream's own phone app of that version (same signing key, so it updates the
 # app already on the phone). Each agent on a Mac then sees the release, has Claude review its code changes, and shows
 # the popup; nothing installs before it is clicked.
+#
+# Machines: the agent is built on an Apple silicon Mac, where the released agent itself is smoke tested. When GitHub
+# has none free, the job waits about 15 minutes and is cancelled ("not acquired by Runner ... capacity constraints");
+# then the same build runs on an Intel Mac, which checks the arm64 agent's signature and architecture and smoke tests
+# the same source as osx-x64 (.github/actions/build-fork-mac-agent). A real failure on Apple silicon stops the release:
+# the Intel Mac only stands in for a machine that never came.
+#
+# A pull request that changes this workflow runs it as a dry run: everything but the push, the tag and the release.
 #
 # Signing: with the secrets MACOS_SIGNING_P12_BASE64 and MACOS_SIGNING_P12_PASSWORD the agent is signed with that
 # certificate (macOS then keeps the Accessibility permission across updates); without them it is signed ad hoc, and
@@ -19,6 +27,10 @@ on:
     - cron: "17 6 * * *"
   push:
     branches: [main]
+  pull_request:
+    paths:
+      - .github/workflows/fork-release.yml
+      - .github/actions/build-fork-mac-agent/**
   workflow_dispatch:
     inputs:
       force:
@@ -26,34 +38,39 @@ on:
         type: boolean
         default: false
 
+# one release run at a time; a pull request's dry run only replaces its own older dry run
 concurrency:
-  group: fork-release
-  cancel-in-progress: false
+  group: ${{ github.event_name == 'pull_request' && format('fork-release-{0}', github.ref) || 'fork-release' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
 
 env:
   UPSTREAM: ersinkoc/phonebox
+  DRY_RUN: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  release:
+  prepare:
     if: github.repository == 'llmXmll/phonebox'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     permissions:
-      contents: write # merge upstream into main, tag, release
-      id-token: write # build provenance
-      attestations: write
+      contents: write # push the merged upstream release to main
     env:
       GH_TOKEN: ${{ github.token }}
-      HAS_CERT: ${{ secrets.MACOS_SIGNING_P12_BASE64 != '' }}
+    outputs:
+      skip: ${{ steps.v.outputs.skip }}
+      version: ${{ steps.v.outputs.version }}
+      base: ${{ steps.merge.outputs.base }}
+      sha: ${{ steps.v.outputs.sha }}
     steps:
       # FORK_SYNC_TOKEN (optional): a token that may push workflow files, for upstream releases that change them; the
-      # built-in token may not, and such a merge then stops with a message instead
+      # built-in token may not, and such a merge then stops with a message instead. A pull request checks out its own
+      # code (the default ref).
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-          ref: main
+          ref: ${{ github.event_name != 'pull_request' && 'main' || '' }}
           token: ${{ secrets.FORK_SYNC_TOKEN || github.token }}
 
       - name: Merge upstream's newest release
@@ -62,7 +79,8 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          ours="$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' agent/PhoneBox.Agent/PhoneBox.Agent.csproj | head -n1)"
+          version() { sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' agent/PhoneBox.Agent/PhoneBox.Agent.csproj | head -n1; }
+          ours="$(version)"
           theirs="$(gh api "repos/$UPSTREAM/releases/latest" --jq .tag_name)"
           theirs="${theirs#v}"
           echo "fork version $ours, upstream release $theirs"
@@ -74,95 +92,147 @@ jobs:
               echo "::error::Upstream v$theirs does not merge cleanly into main. Merge it by hand (Sync fork on GitHub, or git merge), then run this workflow again."
               exit 1
             fi
-            echo "merged=yes" >> "$GITHUB_OUTPUT"
+            if [ "$DRY_RUN" = true ]; then
+              echo "::notice::Dry run: upstream v$theirs merges cleanly. It is not pushed, and this run builds the pull request's code without it."
+              git reset --hard -q ORIG_HEAD
+            elif ! git push origin HEAD:main; then
+              echo "::error::Could not push the merged upstream release to main (it probably changes workflow files, which the built-in token may not push). Click Sync fork on GitHub, or add a FORK_SYNC_TOKEN secret; the next run then builds the release."
+              exit 1
+            fi
           fi
-          echo "base=$(sed -n 's:.*<Version>\(.*\)</Version>.*:\1:p' agent/PhoneBox.Agent/PhoneBox.Agent.csproj | head -n1)" >> "$GITHUB_OUTPUT"
+          echo "base=$(version)" >> "$GITHUB_OUTPUT"
 
       - name: Decide the release number
         id: v
+        env:
+          BASE: ${{ steps.merge.outputs.base }}
+          FORCE: ${{ inputs.force }}
         run: |
           set -euo pipefail
-          base="${{ steps.merge.outputs.base }}"
           git fetch --tags --quiet origin
           head="$(git rev-parse HEAD)"
-          last="$(git tag --list "v$base.*" --sort=-v:refname | head -n1)"
-          if [ -n "$last" ] && [ "$(git rev-list -n1 "$last")" = "$head" ] && [ "${{ inputs.force }}" != "true" ]; then
+          echo "sha=$head" >> "$GITHUB_OUTPUT"
+          last="$(git tag --list "v$BASE.*" --sort=-v:refname | head -n1)"
+          if [ -n "$last" ] && [ "$(git rev-list -n1 "$last")" = "$head" ] && [ "$FORCE" != true ]; then
             echo "main is already released as $last"; echo "skip=yes" >> "$GITHUB_OUTPUT"; exit 0
           fi
-          n=$(( ${last##*.} + 0 ))
-          [ -n "$last" ] || n=0
-          v="$base.$((n + 1))"
-          echo "releasing v$v (upstream $base)"
+          n=0
+          [ -z "$last" ] || n="${last##*.}"
+          v="$BASE.$((n + 1))"
+          echo "releasing v$v (upstream $BASE) from $head"
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        if: steps.v.outputs.skip != 'yes'
+  mac:
+    name: macOS agent (Apple silicon)
+    needs: prepare
+    if: needs.prepare.outputs.skip != 'yes'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          dotnet-version: 10.0.x
-
-      - name: Unit tests
-        if: steps.v.outputs.skip != 'yes'
-        run: dotnet test agent/PhoneBox.Agent.Tests --nologo
-
-      - name: Publish the macOS agent (self-contained, single file)
-        if: steps.v.outputs.skip != 'yes'
-        run: |
-          dotnet publish agent/PhoneBox.Agent -c Release -f net10.0 -r osx-arm64 --self-contained true \
-            -p:PublishSingleFile=true -p:Version=${{ steps.v.outputs.version }} -o out --nologo
-
-      - name: Sign the macOS agent (own certificate)
-        if: steps.v.outputs.skip != 'yes' && env.HAS_CERT == 'true'
-        uses: ./.github/actions/sign-macos-agent
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/build-fork-mac-agent
         with:
-          binary: out/PhoneBoxAgent
+          version: ${{ needs.prepare.outputs.version }}
           p12-base64: ${{ secrets.MACOS_SIGNING_P12_BASE64 }}
           p12-password: ${{ secrets.MACOS_SIGNING_P12_PASSWORD }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-arm64
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
 
-      - name: Sign the macOS agent (ad hoc)
-        if: steps.v.outputs.skip != 'yes' && env.HAS_CERT != 'true'
-        run: codesign --force --sign - out/PhoneBoxAgent
+  # Only when the job above was cancelled, which is what GitHub does when it has no Apple silicon machine for it. A
+  # failure there is a real problem and stops the release. (A run cancelled by hand while that job waits also lands
+  # here; the Intel build is tested the same way, and nothing installs on a Mac before its popup is clicked.)
+  mac-intel:
+    name: macOS agent (Intel Mac, when no Apple silicon Mac was free)
+    needs: [prepare, mac]
+    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'yes' && needs.mac.result == 'cancelled'
+    runs-on: macos-15-intel
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.prepare.outputs.sha }}
+          persist-credentials: false
+      - uses: ./.github/actions/build-fork-mac-agent
+        with:
+          version: ${{ needs.prepare.outputs.version }}
+          p12-base64: ${{ secrets.MACOS_SIGNING_P12_BASE64 }}
+          p12-password: ${{ secrets.MACOS_SIGNING_P12_PASSWORD }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: agent-intel
+          path: dist/
+          retention-days: 7
+          if-no-files-found: error
 
-      - name: Smoke-test the published agent
-        if: steps.v.outputs.skip != 'yes'
-        run: python3 tools/smoke-agent.py out/PhoneBoxAgent --version '${{ steps.v.outputs.version }}'
+  publish:
+    needs: [prepare, mac, mac-intel]
+    if: >-
+      always() && needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'yes' &&
+      (needs.mac.result == 'success' || (needs.mac.result == 'cancelled' && needs.mac-intel.result == 'success'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # tag and release
+      id-token: write # build provenance
+      attestations: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      VERSION: ${{ needs.prepare.outputs.version }}
+      BASE: ${{ needs.prepare.outputs.base }}
+      BUILT_ON: ${{ needs.mac.result == 'success' && 'arm64' || 'intel' }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: agent-${{ env.BUILT_ON }}
+          path: dist
 
-      - name: Package with upstream's phone app
-        if: steps.v.outputs.skip != 'yes'
+      - name: Add upstream's phone app and the checksums
         run: |
           set -euo pipefail
-          v="${{ steps.v.outputs.version }}"; base="${{ steps.merge.outputs.base }}"
-          mkdir -p dist up
-          (cd out && zip -q -r -X "../dist/PhoneBoxAgent-$v-osx-arm64.zip" .)
-          gh release download "v$base" --repo "$UPSTREAM" --dir up --pattern "PhoneBox-$base.apk" --pattern "SHA256SUMS-$base.txt"
-          # upstream's app, checked against upstream's own checksum before it is passed on
-          (cd up && grep " \*\?PhoneBox-$base.apk\$" "SHA256SUMS-$base.txt" | shasum -a 256 -c -)
-          cp "up/PhoneBox-$base.apk" "dist/PhoneBox-$v.apk"
-          (cd dist && shasum -a 256 * > "SHA256SUMS-$v.txt" && cat "SHA256SUMS-$v.txt")
+          [ -f "dist/PhoneBoxAgent-$VERSION-osx-arm64.zip" ] || { echo "::error::dist/PhoneBoxAgent-$VERSION-osx-arm64.zip is missing"; ls -l dist; exit 1; }
+          mkdir -p up
+          gh release download "v$BASE" --repo "$UPSTREAM" --dir up --pattern "PhoneBox-$BASE.apk" --pattern "SHA256SUMS-$BASE.txt"
+          # upstream's app, checked against upstream's own checksum before it is passed on (no line: sha256sum fails)
+          (cd up && awk -v f="PhoneBox-$BASE.apk" '{ n = $2; sub(/^\*/, "", n) } n == f' "SHA256SUMS-$BASE.txt" | sha256sum -c -)
+          cp "up/PhoneBox-$BASE.apk" "dist/PhoneBox-$VERSION.apk"
+          (cd dist && sha256sum -- * > "SHA256SUMS-$VERSION.txt" && cat "SHA256SUMS-$VERSION.txt")
 
       - uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
-        if: steps.v.outputs.skip != 'yes'
+        if: env.DRY_RUN != 'true'
         with:
           subject-path: |
             dist/PhoneBoxAgent-*.zip
             dist/PhoneBox-*.apk
 
-      - name: Push the merge, tag and release
-        if: steps.v.outputs.skip != 'yes' || steps.merge.outputs.merged == 'yes'
+      - name: Tag and release
+        if: env.DRY_RUN != 'true'
+        env:
+          SHA: ${{ needs.prepare.outputs.sha }}
         run: |
           set -euo pipefail
-          if [ "${{ steps.merge.outputs.merged }}" = yes ] && ! git push origin HEAD:main; then
-            echo "::error::Could not push the merged upstream release to main (it probably changes workflow files, which the built-in token may not push). Click Sync fork on GitHub, or add a FORK_SYNC_TOKEN secret; the next run then builds the release."
-            exit 1
-          fi
-          [ "${{ steps.v.outputs.skip }}" != yes ] || exit 0
-          v="${{ steps.v.outputs.version }}"; base="${{ steps.merge.outputs.base }}"
           {
-            echo "PhoneBox $base (upstream) with this fork's changes, build $v."
+            echo "PhoneBox $BASE (upstream) with this fork's changes, build $VERSION."
             echo
+            if [ "$BUILT_ON" = intel ]; then
+              echo "Built on an Intel Mac, because GitHub had no Apple silicon Mac free: the agent's signature and architecture were checked there, and the same code was tested as an Intel build."
+              echo
+            fi
             echo "Your agent has Claude review the code changes of this release before it offers to install it."
             echo
             echo "## Upstream release notes"
             echo
-            gh release view "v$base" --repo "$UPSTREAM" --json body --jq .body
+            gh release view "v$BASE" --repo "$UPSTREAM" --json body --jq .body
           } > notes.md
-          gh release create "v$v" dist/* --title "PhoneBox $v" --notes-file notes.md --target "$(git rev-parse HEAD)"
+          gh release create "v$VERSION" dist/* --repo "$GITHUB_REPOSITORY" --title "PhoneBox $VERSION" --notes-file notes.md --target "$SHA"
+
+      - name: Dry run
+        if: env.DRY_RUN == 'true'
+        run: |
+          echo "::notice::Dry run: v$VERSION (upstream $BASE, built on $BUILT_ON) would be released with these files:"
+          ls -l dist
