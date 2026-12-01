@@ -240,7 +240,8 @@ still show up in the Sessions widget.
 the Claude usage ring, a focus timer and the AI sessions. The tasks come from `~/.claude/scheduled-tasks` and the app's
 `scheduled-tasks.json` files on this computer; the agent sends their names, descriptions and next runs to the phone as
 the push value `claude.tasks` (never the prompts) and does not start or change any task. The usage ring needs the
-Claude Code sign-in described above; the sessions list shows Claude Code sessions while they run.
+Claude Code sign-in described above; the sessions list shows Claude Code sessions while they run. With **Settings › Display ›
+Theme** on *AMOLED black*, the tasks board turns pure black and its figures take your **Accent colour** (red, say).
 
 **Grok quotas** need the Grok CLI sign-in (`grok login`). PhoneBox reads the token in `~/.grok/auth.json`
 (`GROK_HOME` overrides that folder) and asks `cli-chat-proxy.grok.com` for the credit window, only while an enabled

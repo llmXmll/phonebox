@@ -17,9 +17,9 @@ public sealed record ClaudeScheduleSnapshot(IReadOnlyList<ClaudeScheduledTask> T
 /// The next run is worked out here from the cron expression, in local time, as the app does.
 /// The list also goes to the push store as <see cref="PushKey"/> whenever it changes, so a Custom HTML widget (the
 /// Claude dock template's) shows it with the panel the phone already has. Only names, descriptions and times go
-/// there, never a task's prompt.
+/// there, never a task's prompt, plus the panel's theme and accent colour so the widget can follow them.
 /// </summary>
-public sealed class ClaudeSchedules(ILogger<ClaudeSchedules> log, PushStore? push = null) : BackgroundService
+public sealed class ClaudeSchedules(ILogger<ClaudeSchedules> log, PushStore? push = null, ConfigStore? config = null) : BackgroundService
 {
     public const string PushKey = "claude.tasks";
     private static readonly string Home = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -47,7 +47,10 @@ public sealed class ClaudeSchedules(ILogger<ClaudeSchedules> log, PushStore? pus
     private void Publish(ClaudeScheduleSnapshot snap)
     {
         if (push is null || (!snap.Found && _pushed.Length == 0 && push.Get(PushKey) is null)) return;
-        var value = JsonSerializer.SerializeToElement(new { found = snap.Found, tasks = snap.Tasks }, WebJson);
+        // the panel's theme and accent go along, so the widget's frame (which cannot see the settings) matches the app
+        var display = config?.Get().Display;
+        var look = new { theme = display?.Theme ?? "default", accent = display?.Accent ?? "" };
+        var value = JsonSerializer.SerializeToElement(new { found = snap.Found, tasks = snap.Tasks, look }, WebJson);
         var text = value.GetRawText();
         if (text == _pushed) return;
         if (push.Set(PushKey, value, null) is { } error) log.LogDebug("Claude tasks not pushed: {Error}", error);
