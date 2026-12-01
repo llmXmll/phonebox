@@ -128,7 +128,10 @@ button { font: inherit; color: inherit; background: none; border: 0; }
 .w { position: relative; min-width: 0; min-height: 0; overflow: hidden; container-type: size; }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: clamp(10px, 7cqmin, 20px); }
 
-.w-title { display: flex; align-items: baseline; gap: 8px; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; font-weight: 700; color: var(--c, var(--muted)); white-space: nowrap; overflow: hidden; }
+/* Section labels (.w-title, .s-label, .t-label, and the media card's .m-app): a quiet eyebrow in a text colour, 11 px
+   semibold capitals with a little tracking (.08em suits the bundled face's narrow capitals). The widget's own colour
+   (--c) stays on its data — lines, bars, rings, dots — not on the words above them. */
+.w-title { display: flex; align-items: baseline; gap: 8px; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; }
 .w-sub { margin-inline-start: auto; font-size: 10.5px; letter-spacing: 0; text-transform: none; font-weight: 400; color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
 .mini-btn { margin-inline-start: auto; font-size: 10.5px; letter-spacing: 0; text-transform: none; font-weight: 600; color: var(--muted); padding: 2px 8px; border-radius: 6px; background: rgba(255, 255, 255, .07); }
 
@@ -359,45 +362,136 @@ body.night #navCard, body.night #navChip { display: none; }
 .toast.warn { border-color: rgba(245, 158, 11, .5); color: #fde68a; }
 
 /* ---------- clock ---------- */
-.w-clock { display: flex; flex-direction: column; justify-content: center; padding-inline-start: 2px; text-align: start; }
-.w-clock.clock-centered { padding-inline: 2px; text-align: center; }
+/* The clock has no card, but its text keeps to the same inner lines as the cards around it (their 12px padding and 1px
+   border): its left edge lines up with the label and figure of the card below, the status line starts on the cards'
+   first line and the last line ends on their last one. The time, date and weather sit together at the bottom, apart
+   from the status line, instead of floating in the middle. A one-row clock has no room for the insets. */
+.w-clock { display: flex; flex-direction: column; justify-content: center; padding-inline: 13px; text-align: start; }
+.w-clock.clock-centered { text-align: center; }
+@container (min-height: 81px) {
+  .w-clock > .status { margin-top: 11px; margin-bottom: auto; }
+  .w-clock > :is(.clock, .date, .wx):not(.wx-off):not(:has(~ :is(.date, .wx:not(.wx-off)))) { margin-bottom: 11px; }
+}
 .w-clock.clock-centered > .status, .w-clock.clock-centered > .wx { align-self: center; width: fit-content; max-width: 100%; }
-.status { font-size: 11.5px; font-size: clamp(10px, 5cqh, 12.5px); color: var(--muted); display: flex; align-items: center; gap: 5px; letter-spacing: .02em; white-space: nowrap; overflow: hidden; }
-.status .sep { color: var(--dim); }
-.status .qm b { font-weight: 600; }
-.status .qm .sep { margin-right: 5px; }
-.status .smini { color: #fca5a5; font-weight: 600; }
-.status .upd { color: #93c5fd; font-weight: 600; }
+/* The status line: one quiet row of small facts set apart by space, not separators. Labels are muted and values a step
+   brighter; only the waiting count, behind a small red dot, and an update notice wear the full text colour. */
+.status { font-variant-numeric: proportional-nums; font-size: 11.5px; font-size: clamp(11px, 5.8cqh, 13px); font-weight: 450; line-height: 1.3; color: var(--muted); display: flex; align-items: center; letter-spacing: .01em; white-space: nowrap; overflow: hidden; margin-bottom: .3em; }
+.status > * { flex: none; }
+.status > * + * { margin-inline-start: .95em; }
+.status > .dot + * { margin-inline-start: .5em; }
+.status > .st-via { margin-inline-start: .4em; color: var(--dim); }
+.status b { font-weight: 550; color: #c9d1db; }
+.status .ico { width: 1.1em; height: 1.1em; vertical-align: -.22em; margin: 0; stroke-width: 1.8; }
+.status .st-bat .ico:first-child { margin-inline-end: .3em; }
+.status .st-bat b + .ico { width: .95em; height: .95em; vertical-align: -.15em; margin-inline-start: .2em; }
+.status .smini, .status .upd { color: var(--text); font-weight: 550; }
+.status > .smini { flex-shrink: 0; }
+/* the last thing a short line gives up: the count's words, which stay for screen readers; the number stays by its dot */
+.status .smini.bare { position: relative; }
+.status .smini.bare > .cw { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.status .smini::before { content: ""; display: inline-block; width: .5em; height: .5em; border-radius: 50%; background: var(--err); margin-inline-end: .4em; vertical-align: .08em; }
+.status .upd .ico { color: var(--text); margin-inline-end: .2em; }
+/* still too long once renderStatus has dropped what it can: the PC's name gives way (.fit), and only in a widget too
+   narrow even for that does the rest (.tight) */
+.status.fit > .st-pc, .status.tight > :not(.dot, .smini) { flex-shrink: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* "PC not connected" keeps a few letters while the rest gives way (an online PC's name is dropped instead, by renderStatus) */
+.status.fit:not(.tight) > .st-pc { min-width: 3.5em; }
 .dot { width: 7px; height: 7px; flex: 0 0 7px; border-radius: 50%; background: var(--dim); transition: background .3s; }
 .dot.on { background: var(--ok); box-shadow: 0 0 8px rgba(34, 197, 94, .7); }
 .dot.off { background: var(--err); }
+/* the link dot: filled while connected, a ring when not (its colour alone cannot tell them apart in a red accent) */
+.status > .dot { width: .55em; height: .55em; flex: none; box-shadow: none; }
+.status > .dot.off { background: none; box-shadow: inset 0 0 0 1.5px var(--err); }
+/* in a red accent the live-link dot would be a second red mark beside the waiting count's: red means only "needs you",
+   so the link that is up is a quiet grey dot */
+:root[data-mono] .status > .dot.on { background: color-mix(in srgb, var(--text) 42%, transparent); }
+/* The time: confident numerals at a regular weight (heavier reads blunt at this size, lighter turns spindly), with
+   the seconds and the day period small and muted on the same baseline. --cw is the most of the widget's width the
+   time may take, in cqw: a day period and the seconds widen it, so the time is drawn a little smaller with them
+   (W.clock sets the classes). */
+.w-clock { --cw: 28.5; }
+.w-clock.clock-nosec { --cw: 34.2; }
+.w-clock.clock-h12 { --cw: 26.6; }
+.w-clock.clock-h12.clock-nosec { --cw: 29.5; }
 .clock {
-  font-weight: 200;
+  font-weight: 400;
   font-size: calc(var(--tf, .6) * 24vw);
-  line-height: .95; letter-spacing: -0.04em; margin-inline-start: -.03em;
-  display: flex; align-items: flex-start;
+  line-height: .95; letter-spacing: -0.03em; margin-inline-start: -.03em;
+  display: flex; align-items: baseline;
 }
+/* The hours and minutes take the face's proportional figures: its tabular "1" is a narrow stem in a wide cell, so
+   "11:11" fell apart into separate digits. The caps above fit the widest times ("00:00", "20:08"). The seconds tick in
+   place, so they keep tabular figures. */
+.clock .hh, .clock .mm { font-variant-numeric: proportional-nums; }
 [dir="rtl"] .w-clock > .clock { justify-content: flex-end; margin-inline-start: 0; }
 .w-clock.clock-centered > .clock { justify-content: center; margin-inline-start: 0; }
 /* Keep the time in reading order while the date and labels inherit the interface direction. */
 [dir="rtl"] .clock, [dir="rtl"] #nClock { direction: ltr; unicode-bidi: isolate; }
+/* The time's size is the least of three: its share of the height (--tf, set by W.clock) times the font scale (Settings ›
+   Appearance); the height the other lines leave once the scale has grown them too (they take .84 - --tf of it at 100%);
+   and the width cap. So a larger scale grows the time while there is room and never pushes the seconds out of the
+   widget or the status line and the date out of its top and bottom. Naming --widget-font-scale here keeps appearance.js
+   from scaling the whole. */
 @supports (font-size: 1cqh) {
-  .clock { font-size: min(calc(var(--tf, .6) * 100cqh), 30cqw); }
-  [dir="rtl"] .clock { font-size: min(calc(var(--tf, .6) * 100cqh), 25cqw); }
+  .clock {
+    font-size: min(calc(var(--tf, .6) * 100cqh * var(--widget-font-scale, 1)),
+      calc((.84 - (.84 - var(--tf, .6)) * var(--widget-font-scale, 1)) * 100cqh), calc(var(--cw) * 1cqw));
+  }
 }
-.clock .colon { opacity: .55; margin: 0 .01em; }
+/* The colon is drawn as two round dots centred on the digits (typefaces set it lower, between the baseline and the
+   x-height); the character stays for its width and for screen readers. The lower dot is raised from the line's
+   baseline by vertical-align, so its height does not depend on the font's ascent and descent; the upper one is its
+   shadow. Tuned to the bundled face (www/fonts.css): its cap height is .72em, so the dots' centres sit at .19em and
+   .53em, a quarter in from each end, and .108em across is a little more than the regular weight's stem (.084em), as
+   a round dot needs to look as heavy as a straight one. */
+.clock .colon { opacity: .55; margin: 0 .01em; color: transparent; }
+.clock .colon::before {
+  content: ""; display: inline-block; position: relative; left: calc(50% - .054em);
+  width: .108em; height: .108em; margin-right: -.108em; vertical-align: .136em;
+  border-radius: 50%; background: var(--text); box-shadow: 0 -.34em 0 var(--text);
+}
 .clock .colon.dim { opacity: .2; }
-.clock .sec { font-size: .2em; font-weight: 400; color: var(--muted); letter-spacing: 0; margin: .5em 0 0 .45em; }
-.clock .sec:empty { display: none; }
-.clock .ap { font-size: .2em; font-weight: 400; color: var(--muted); letter-spacing: 0; align-self: flex-end; margin: 0 0 .35em .3em; }
-.clock .ap:empty { display: none; }
-.date { font-size: 15px; font-size: clamp(11px, 7.5cqh, 19px); color: #c9d1db; margin-top: 1px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.wx { display: flex; align-items: center; gap: 8px; margin-top: 6px; margin-top: clamp(2px, 4cqh, 14px); min-width: 0; }
+.clock .sec, .clock .ap { font-size: .3em; font-weight: 450; color: var(--muted); letter-spacing: 0; }
+.clock .sec { margin-left: .35em; }
+.clock .ap { margin-left: .3em; }
+/* 12-hour with seconds: the day period sits over the seconds, on the figures' cap line, so "58 pm" never reads as one
+   token. 1.216em is the two tabular figures of the seconds; the column keeps that width, so a right-aligned (RTL) or
+   centred time does not push the seconds past its edge. */
+.w-clock .clock .sec:not(:empty) + .ap { margin-left: -1.216em; min-width: 1.216em; align-self: flex-start; margin-top: .27em; }
+.clock .sec:empty, .clock .ap:empty { display: none; }
+.date { font-variant-numeric: proportional-nums; font-size: 15px; font-size: clamp(11px, 7.5cqh, 19px); font-weight: 500; letter-spacing: -.005em; color: #c9d1db; margin-top: -.1em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wx { display: flex; align-items: center; gap: 8px; gap: clamp(6px, 4cqh, 12px); margin-top: 6px; margin-top: clamp(2px, 4cqh, 14px); min-width: 0; }
 .wx-icon { font-size: 26px; font-size: clamp(18px, 13cqh, 34px); line-height: 1; }
 .wx-temp { font-size: 26px; font-size: clamp(18px, 13cqh, 34px); font-weight: 300; letter-spacing: -0.02em; }
 .wx-meta { display: flex; flex-direction: column; font-size: 11.5px; font-size: clamp(10px, 5.4cqh, 13px); line-height: 1.35; min-width: 0; }
 .wx-meta span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-@container (max-height: 80px) { .w-clock .date, .w-clock .wx-meta { display: none; } }
+/* in the clock the weather is a secondary line: a regular-weight reading after a smaller icon, icon and words a step
+   dimmer than the text */
+.w-clock .wx-icon { font-size: 22px; font-size: clamp(16px, 11cqh, 30px); display: flex; color: #c9d1db; }
+.w-clock .wx-temp { font-weight: 400; line-height: 1.1; }
+.w-clock .wx-desc { color: #c9d1db; }
+/* its words are small lines like the status line's: never under 11 px, a touch heavier than regular */
+.w-clock .wx-meta { font-size: clamp(11px, 5.8cqh, 13px); font-weight: 450; letter-spacing: .01em; }
+/* no forecast (loading, or none to be had): only the short message, muted; nothing that looks like a reading */
+.wx-none .wx-desc { color: var(--muted); }
+/* the clock is a hero, not a place for an error: when the forecast cannot be had it leaves the weather line out, and
+   the time takes its room (W.clock sets --tf-nowx); the weather widget still says so */
+.w-clock > .wx-off { display: none; }
+.w-clock:has(> .wx-off) > .clock { --tf: var(--tf-nowx); }
+/* the status line and the date keep their height; only the time gives way */
+.w-clock > .status, .w-clock > .date { flex-shrink: 0; }
+/* One row tall: no room for the date or the weather's words, and beside a status line none for the weather at all;
+   the time takes the room instead of three cramped lines that would squeeze the status line into its glyphs. */
+@container (max-height: 80px) {
+  .w-clock .date, .w-clock .wx-meta, .w-clock .wx-none, .w-clock > .status ~ .wx { display: none; }
+  /* The time takes what the shown lines leave: 60% beside the status line, all of it alone, a little over half above the
+     weather's icon and reading. Here the height is the limit at every font scale: the status line grows with the scale
+     and takes the rest, so the time does not (the "0 *" term only names the variable, so appearance.js leaves it). */
+  .w-clock > .clock { font-size: min(calc(var(--tf, .6) * 100cqh + 0 * var(--widget-font-scale, 1) * 1px), calc(var(--cw) * 1cqw)); }
+  .w-clock > .status ~ .clock { --tf: .6; }
+  .w-clock > .clock:first-child { --tf: .84; }
+  .w-clock > .clock:first-child:is(:has(+ .wx:not(.wx-none, .wx-off)), :has(+ .date + .wx:not(.wx-none, .wx-off))) { --tf: .56; }
+}
 
 /* ---------- weather & forecast ---------- */
 .w-weather { display: flex; align-items: center; padding: 0 clamp(8px, 6cqmin, 18px); }
@@ -443,7 +537,7 @@ body.night #navCard, body.night #navChip { display: none; }
 .art-wrap img.on { opacity: 1; }
 .art-ph { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: grid; place-items: center; font-size: 34px; color: rgba(255, 255, 255, .5); }
 .m-text { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
-.m-app { display: flex; align-items: center; gap: 5px; font-size: clamp(9px, 4.5cqh, 13px); letter-spacing: .12em; text-transform: uppercase; color: rgb(var(--ambient)); font-weight: 600; }
+.m-app { display: flex; align-items: center; gap: 5px; font-size: clamp(10px, 7.1cqh, 12px); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
 .m-swap { position: absolute; top: clamp(6px, 3cqh, 12px); inset-inline-end: clamp(8px, 2.5cqw, 14px); z-index: 1; display: inline-flex; font-size: 12px; padding: 2px; gap: 2px; border: 1px solid rgba(var(--ambient), .45); border-radius: 999px; background: rgba(255,255,255,.06); color: rgb(var(--ambient)); cursor: pointer; }
 .m-swap[hidden] { display: none; }
 .m-swap svg { width: 1.5em; height: 1.5em; padding: .25em; border-radius: 999px; fill: currentColor; opacity: .55; box-sizing: content-box; }
@@ -454,12 +548,13 @@ body.night #navCard, body.night #navChip { display: none; }
 .m-source-icon:empty { display: none; }
 .m-source-icon svg { width: 1.25em; height: 1.25em; display: block; }
 .m-title { font-size: clamp(13px, 9cqh, 30px); font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.m-artist { font-size: clamp(11px, 6cqh, 19px); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.m-artist { font-size: clamp(11px, 6cqh, 19px); font-weight: 450; letter-spacing: .01em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .bar { position: relative; height: 18px; display: flex; align-items: center; touch-action: none; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
 .bar::before { content: ""; position: absolute; left: 0; right: 0; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, .12); }
 .bar::after { content: ""; position: absolute; left: -6px; right: -6px; top: -12px; bottom: -12px; } /* a finger-sized target around the thin bar */
 .fill { position: relative; height: 4px; border-radius: 2px; background: var(--text); width: 0; }
-.fill::after { content: ""; position: absolute; right: -5px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--text); transition: transform .12s; }
+/* the knob shows only while the bar is held or focused: at rest the line alone tells the position */
+.fill::after { content: ""; position: absolute; right: -5px; top: -3px; width: 10px; height: 10px; border-radius: 50%; background: var(--text); transform: scale(0); transition: transform .12s; }
 .bar.scrubbing .fill::after { transform: scale(1.8); box-shadow: 0 0 0 4px rgba(255, 255, 255, .18); }
 .bar:focus-visible .fill::after { transform: scale(1.8); box-shadow: 0 0 0 4px rgba(255, 255, 255, .18); } /* its own rule: Chromium < 86 drops a rule it cannot parse */
 /* the bubble with the time the song will continue from, over the thumb while the bar is held or focused */
@@ -471,12 +566,13 @@ body.night #navCard, body.night #navChip { display: none; }
 .bar.scrubbing .scrub-tip { opacity: 1; }
 .bar:focus-visible .scrub-tip { opacity: 1; }
 .bar.scrubbing + .times .m-pos { color: var(--text); font-weight: 600; }
-.times { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: -1px; }
+.times { display: flex; justify-content: space-between; font-size: 11px; font-weight: 450; letter-spacing: .01em; color: var(--muted); margin-top: -1px; }
 .m-controls { display: flex; align-items: center; gap: 4px; }
 .ic { width: 44px; height: 44px; flex: 0 0 auto; display: grid; place-items: center; border-radius: 50%; transition: transform .12s, background .2s; }
 .ic svg { width: 24px; height: 24px; fill: currentColor; }
 .ic:active { transform: scale(.88); background: var(--card-hi); }
-.ic.play { width: 50px; height: 50px; background: var(--text); color: #0b0d10; }
+/* a quiet disc: on black a solid white one was the brightest thing on the page, louder than the clock */
+.ic.play { width: 50px; height: 50px; background: rgba(255, 255, 255, .1); color: var(--text); }
 .ic.play svg { width: 26px; height: 26px; }
 .ic.sm { width: 34px; height: 34px; }
 .ic.sm svg { width: 20px; height: 20px; }
@@ -495,7 +591,7 @@ body.night #navCard, body.night #navChip { display: none; }
 .w-volume.unavailable .vb-v { color: var(--muted); }
 input[type=range] { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; height: 28px; background: transparent; }
 input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--text) var(--p, 50%), rgba(255, 255, 255, .14) var(--p, 50%)); }
-input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--text); margin-top: -6px; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
+input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--text); margin-top: -4px; box-shadow: 0 1px 4px rgba(0, 0, 0, .5); }
 .w-media.idle .m-progress, .w-media.idle .m-controls .ic:not(.play) { opacity: .35; }
 .offline-msg {
   position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
@@ -524,11 +620,12 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .w-stat { padding: clamp(5px, 9cqh, 10px) clamp(8px, 6cqw, 12px); }
 .w-stat canvas { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 50%; }
 .w-stat .t-val, .w-stat .t-sub { text-shadow: 0 1px 6px rgba(0, 0, 0, .9); }
-.t-label { position: relative; font-size: clamp(9px, 12cqh, 11px); letter-spacing: .14em; color: var(--c); font-weight: 700; white-space: nowrap; }
+.t-label { position: relative; font-size: clamp(9px, 12cqh, 11px); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.ls-hero .t-label { text-transform: none; letter-spacing: .01em; } /* llama-swap's "In flight" is a phrase beside its figure, not an eyebrow */
 .t-val { position: relative; margin-top: 1px; white-space: nowrap; }
 .t-val b { font-size: clamp(16px, 30cqh, 40px); font-weight: 500; letter-spacing: -0.02em; }
 .t-val small { font-size: clamp(10px, 14cqh, 15px); color: var(--muted); margin-left: 2px; }
-.t-sub { position: relative; font-size: clamp(9.5px, 13cqh, 13px); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-sub { position: relative; font-size: clamp(9.5px, 13cqh, 12px); font-weight: 450; letter-spacing: .01em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @container (max-height: 60px) { .w-stat .t-sub { display: none; } }
 
 /* ---------- gauge (also pomodoro and pushed gauges) ---------- */
@@ -537,11 +634,35 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .g-dial svg { width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
 .g-dial .bg, .q-dial .bg { fill: none; stroke: rgba(255, 255, 255, .08); stroke-width: 9; }
 .g-dial .fg, .q-dial .fg { fill: none; stroke: var(--qc, var(--q)); stroke-width: 9; stroke-linecap: round; transition: stroke-dashoffset .8s ease; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--qc, var(--q)) 50%, transparent)); }
-.g-val { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; align-items: center; justify-content: center; font-size: min(15cqh, 22cqw); font-weight: 500; letter-spacing: -0.02em; white-space: nowrap; }
-.g-val small { font-size: .5em; color: var(--muted); margin-left: 1px; }
-.g-label { font-size: clamp(9px, 6cqh, 13px); letter-spacing: .12em; font-weight: 700; color: var(--q, var(--text)); white-space: nowrap; }
-.g-sub { font-size: clamp(9px, 5.4cqh, 12px); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-align: center; }
+.g-val { position: absolute; top: 0; right: 0; bottom: 0; left: 0; display: flex; flex-wrap: wrap; align-content: center; align-items: baseline; justify-content: center; font-size: min(15cqh, 22cqw); font-weight: 560; letter-spacing: -0.02em; white-space: nowrap; }
+.g-val small { font-size: .5em; color: var(--muted); margin-left: .06em; }
+/* The caption under a ring: what it measures in near-white, the detail under it in grey; the colour belongs to the ring.
+   Both lines keep a little off the card's edge. */
+.g-label { max-width: calc(100% - 8px); margin-top: clamp(2px, 2.4cqh, 8px); font-size: clamp(11px, min(7.6cqh, 9.5cqw), 16px); font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+.g-sub { font-size: clamp(10.5px, min(6.9cqh, 8.6cqw), 13.5px); font-weight: 450; letter-spacing: .01em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: calc(100% - 8px); text-align: center; }
+/* a metric's caption ("GPU", "GPU TEMP", "PHONE") is mostly capitals, which need a hair more room than a name */
+:is(.w-gauge, .w-battery) .g-label { letter-spacing: .02em; }
 @container (max-height: 120px) { .w-gauge .g-sub { display: none; } .w-gauge .g-dial { height: 72cqh; } }
+/* A gauge with room names its metric like the tiles beside it: an eyebrow at the top ("GPU" over the ring, as "CPU" is
+   over the CPU tile's figure), with the ring and its detail centred below. A service's name (Claude, Codex) stays a
+   caption under its ring. The gauge's own padding is 6px: the label's margin brings it to the tiles' 10px and 12px. */
+@container (min-width: 120px) and (min-height: 160px) {
+  .w-gauge .g-label { order: -1; align-self: stretch; max-width: none; margin: 4px 6px 0; text-align: start; font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); line-height: normal; }
+  .w-gauge .g-dial { height: min(60cqh, 80cqw); margin-top: auto; }
+  .w-gauge .g-sub { margin: 6px 0 auto; }
+}
+/* The quota ring's caption: "✳ Claude" with the period after it in grey, then when the limit resets. Like every ring
+   caption it keeps to two lines, so rings side by side line up: a line too long loses the end of the period first,
+   then of the name. A narrow ring shows the time left without the clock time, and a small one leaves out the period. */
+.g-logo { color: var(--q); }
+/* the line is set in the period's grey, so a line cut short ends in a grey "…" rather than a white one; the name is white */
+.w-quotaring .g-label { font-weight: 400; color: var(--muted); }
+.w-quotaring .g-sub { font-variant-numeric: proportional-nums; }
+.g-who { font-weight: 600; color: var(--text); }
+.g-at::after { content: " ·"; content: " ·" / ""; } /* a separator, not read aloud (the first for WebViews without alt text) */
+.g-sub:empty::before { content: "\a0"; } /* a limit without a reset time keeps its line */
+@container (max-width: 170px) { .g-at { display: none; } }
+@container (max-width: 170px) and (max-height: 159.98px) { .g-per { display: none; } }
 
 .w-water-intake { padding: 9px 12px; display: grid; align-content: start; gap: 4px; }
 .water-total { font-size: clamp(12px, 10cqh, 24px); font-variant-numeric: tabular-nums; }
@@ -558,11 +679,11 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 }
 
 /* ---------- chart & meters ---------- */
-.w-chart, .w-meters { padding: 9px 12px 0; display: flex; flex-direction: column; }
+.w-chart, .w-meters { padding: 10px 12px 0; display: flex; flex-direction: column; }
 .w-meters { padding-bottom: 10px; }
 .s-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-.s-label { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; font-weight: 700; color: var(--c); white-space: nowrap; }
-.s-name { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-label { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.s-name { font-size: 11px; font-weight: 450; letter-spacing: .01em; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-main { display: flex; align-items: baseline; gap: 3px; margin-top: 1px; min-width: 0; }
 .s-main b { font-size: clamp(18px, 15cqh, 34px); font-weight: 500; letter-spacing: -0.02em; }
 .s-main small { font-size: 12.5px; color: var(--muted); }
@@ -575,7 +696,7 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 .w-chart canvas { flex: 1; width: calc(100% + 24px); margin: 4px -12px 0; min-height: 0; }
 .chart-missing { margin-block: 2px 5px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
 .meters { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; flex: 1; justify-content: space-evenly; min-height: 0; }
-.m-row { display: flex; justify-content: space-between; gap: 10px; font-size: 11.5px; color: var(--muted); margin-bottom: 3px; }
+.m-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11.5px; font-weight: 450; color: var(--muted); margin-bottom: 3px; }
 /* a long name gives way to the figure: it is cut with … and the figure keeps its room */
 .m-row span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .m-row span:last-child { flex: none; }
@@ -585,6 +706,8 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 /* the drives share one row while each gets 56 px, so three drives no longer leave one alone on a second row */
 .disks { display: flex; flex-wrap: wrap; gap: 8px; }
 .disks > * { flex: 1 1 56px; min-width: 0; }
+/* a drive's letter and its figure read as one label ("C: 61%"), not as two ends of a row */
+.disks .m-row { justify-content: flex-start; gap: .4em; }
 
 /* ---------- AI quotas ---------- */
 .w-quotas { background: none; border: 0; }
@@ -636,42 +759,72 @@ body.offline .w-media.phone-song .offline-msg { display: none; }
 /* ---------- sessions & GitHub ---------- */
 .w-sessions, .w-github { padding: 10px 12px; display: flex; flex-direction: column; }
 .w-head { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; min-width: 0; }
-.w-sum { font-size: 11.5px; color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.s-list { flex: 1; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); grid-auto-rows: 44px; gap: 6px 8px; overflow-y: auto; align-content: start; }
-/* a row cut by the card's edge fades out instead of ending in a hard line */
-.s-list { -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); }
-.sess { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-radius: 10px; background: rgba(255, 255, 255, .035); border: 1px solid transparent; min-width: 0; color: var(--text); font: inherit; text-align: start; cursor: pointer; }
-.sess:focus-visible { outline: 2px solid var(--accent); }
-.sess .st { width: 8px; height: 8px; border-radius: 50%; flex: 0 0 8px; background: var(--dim); }
-.sess.busy .st { background: #f59e0b; box-shadow: 0 0 8px #f59e0b; }
-.sess.shell .st { background: #60a5fa; box-shadow: 0 0 6px #60a5fa; }
-.sess.waiting { border-color: rgba(239, 68, 68, .45); background: rgba(239, 68, 68, .1); }
-.sess.waiting .st { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+.w-sum { font-variant-numeric: proportional-nums; font-size: 11.5px; font-weight: 450; letter-spacing: .01em; color: var(--muted); flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* The sessions headline sits at the end of the line. Each count is its own piece (basic.js), the one waiting on you first:
+   a piece that does not fit wraps to a second line that is never shown, so the line ends on a whole count, not "waitin…". */
+.w-sessions .w-head > .s-label { flex: none; }
+.w-sessions .w-sum { display: flex; flex-wrap: wrap; justify-content: flex-end; line-height: 1.3; height: 1.3em; }
+/* a count is its number (.cn) and its words (.cw): the words give way with an ellipsis, the number stays whole */
+.w-sessions .sum-f { display: inline-flex; min-width: 0; max-width: 100%; }
+.w-sessions .sum-f > * { flex: none; white-space: pre; }
+.w-sessions .sum-f > .cw { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.w-sessions .sum-f.bare { position: relative; }
+.w-sessions .sum-f.bare > .cw { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.w-sessions .sum-f.hot.bare::before { content: ""; flex: none; align-self: center; width: .5em; height: .5em; border-radius: 50%; background: var(--err); margin-inline-end: .4em; }
+.w-sessions .sum-f.bare > .cn { white-space: normal; }
+.w-sessions .sum-f.hot { color: var(--text); }
+.w-sessions .sum-sep { white-space: pre; color: var(--dim); }
+/* Rows like a list in an iOS widget: a status dot, the name, the time at the end; the status and what it runs under them.
+   The list bleeds 6px into the card's padding so a tinted row can reach past the text it lines up with. As many whole
+   rows as fit share the list's height (--sess-rows, from basic.js), so the card never ends in a cut row; the others
+   scroll in a row at a time. */
+.s-list {
+  --sess-gap: 6px;
+  flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); grid-auto-rows: auto;
+  gap: var(--sess-gap) 16px; align-content: start; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none;
+  margin-inline: -6px; padding-inline: 6px;
+}
+.s-list::-webkit-scrollbar { display: none; }
+.s-list.fit { grid-auto-rows: calc((100% - (var(--sess-rows) - 1) * var(--sess-gap)) / var(--sess-rows)); scroll-snap-type: y mandatory; }
+.s-list.fit > .sess { scroll-snap-align: start; }
+.s-list.none { grid-template-columns: minmax(0, 1fr); grid-auto-rows: 100%; }
+/* the row's layout is scoped to the list: the process sheet has a b.sess of its own (a session's process name) */
+.s-list .sess {
+  position: relative; isolation: isolate;
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-content: center; align-items: baseline;
+  min-width: 0; min-height: 3.1em; margin-inline: -6px; padding: 0 6px; border: 0; border-radius: 10px; background: none;
+  color: var(--text); font: inherit; font-size: 13px; line-height: 1.25; text-align: start; cursor: pointer;
+}
+.s-list .sess:active { background: rgba(255, 255, 255, .06); }
+.s-list .sess:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.sess .st { display: block; width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+.s-list .sess .st { grid-area: 1 / 1 / 3 / 2; align-self: center; margin-inline-end: 11px; }
+.s-list .sess .nm { grid-area: 1 / 2 / 2 / 4; min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-list .sess .ds { font-variant-numeric: proportional-nums; grid-area: 1 / 4; margin-inline-start: 10px; font-size: 11px; font-weight: 450; letter-spacing: .01em; color: var(--muted); white-space: nowrap; text-align: end; }
+.s-list .sess-meta { grid-area: 2 / 2 / 3 / 3; min-width: 0; margin-top: 2px; font-size: 11px; font-weight: 450; letter-spacing: .01em; line-height: 1.3; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-list .sess .ss { color: #c3cad3; color: color-mix(in srgb, var(--text) 72%, var(--muted)); }
+/* the tool's glyph, quiet, under the time; its class is the tool's name, and .pi is also a process row: reset that */
+.s-list .sess .tl { grid-area: 2 / 4; justify-self: end; display: block; min-height: 0; margin-inline-start: 10px; padding: 0; border-radius: 0; background: none; font-size: 11px; line-height: 1.3; color: var(--dim); }
+.s-list .stale-badge { grid-area: 2 / 3; align-self: center; margin-inline-start: 6px; padding: 1px 6px; border-radius: 8px; background: rgba(255, 255, 255, .16); color: var(--text); font-size: 9px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+/* the row waiting on you: a soft tint around its two lines (not the whole stretched row), no border, no glow */
+.s-list .sess.waiting::before { content: ""; position: absolute; z-index: -1; left: 0; right: 0; top: max(0px, calc(50% - 1.8em)); bottom: max(0px, calc(50% - 1.8em)); border-radius: inherit; background: rgba(239, 68, 68, .14); }
+.sess.busy .st { background: #f59e0b; }
+.sess.shell .st { background: #60a5fa; }
+.sess.waiting .st, .sess.failed .st { background: #ef4444; }
+.sess.completed .st, .sess.stopped .st { background: #22c55e; }
+.sess.unknown .st, .sess.stale .st { background: #9ca3af; }
+/* every widget in the accent colour: the dots keep to the palette, and red keeps to the row that needs you (a failed
+   session is a red ring, not a second solid red dot) */
+:root[data-mono] .sess:is(.busy, .shell) .st { background: color-mix(in srgb, var(--text) 70%, transparent); }
+:root[data-mono] .sess:is(.completed, .stopped) .st { background: var(--muted); }
+:root[data-mono] .sess.failed .st { background: transparent; box-shadow: inset 0 0 0 1.5px var(--err); }
 .sess.idle { opacity: .62; }
+.sess.stale { opacity: .5; }
 /* The pulses are not CSS animations: a running animation makes the browser draw a frame on every display refresh (120 a
    second on a 120 Hz phone) for as long as it is on screen. main.js flips beat-2 .. beat-4 on <html> instead, from its 250 ms tick
    and only while something that pulses is shown, so the panel draws a frame only when a pulse changes. The beat has two
    steps, a little less smooth than a fade and far cheaper. */
 html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiting .st, html.beat-2 .ls-dot.on { opacity: .35; }
-.sess .tl { font-size: 12px; width: 14px; text-align: center; flex: 0 0 14px; }
-.sess .tl.claude { color: #d97757; }
-.sess .tl.codex { color: #e5e7eb; }
-.sess .tl.cursor { color: #67e8f9; }
-.sess .tl.opencode { color: #a78bfa; }
-.sess .tl.antigravity { color: #38bdf8; }
-.sess .tl.grok { color: #f8fafc; }
-.sess-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.sess .nm { min-width: 0; font-size: 12.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sess-meta { font-size: 10px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.sess .ds { font-size: 11px; color: var(--muted); white-space: nowrap; text-align: right; }
-.sess.waiting .ds { color: #fca5a5; }
-.sess.busy .ds { color: #fcd34d; }
-.sess.completed .st, .sess.stopped .st { background: #22c55e; box-shadow: 0 0 6px #22c55e; }
-.sess.failed .st { background: #ef4444; box-shadow: 0 0 6px #ef4444; }
-.sess.unknown .st { background: #9ca3af; box-shadow: none; }
-.sess.stale .st { background: #9ca3af; box-shadow: none; }
-.sess.stale { opacity: .5; }
-.stale-badge { flex: 0 0 auto; padding: 1px 6px; border-radius: 8px; background: #9ca3af; color: #111418; font-size: 9px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
 .wb-check { display: flex; flex-direction: column; gap: 2px; }
 .wb-check-row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--line); font-size: 12px; }
 .wb-check-row span { color: var(--muted); }
@@ -706,7 +859,7 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 .conv-text.clamp { display: -webkit-box; -webkit-line-clamp: 5; -webkit-box-orient: vertical; overflow: hidden; }
 .conv-toggle { width: 100%; margin-top: 4px; padding: 9px; border: 1px solid var(--line); border-radius: 10px; background: transparent; color: var(--text); font-size: 12px; font-weight: 600; cursor: pointer; }
 .gh-bell { font-size: 11.5px; padding: 2px 8px; border-radius: 8px; background: rgba(255, 255, 255, .08); white-space: nowrap; }
-.gh-sec { display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 3px 0; font-weight: 600; }
+.gh-sec { display: flex; justify-content: space-between; font-size: 10.5px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); margin: 3px 0; font-weight: 600; }
 .gh-sec b { color: var(--text); }
 .gh-list { display: flex; flex-direction: column; gap: 3px; margin-bottom: 5px; }
 .gh-pr { display: flex; align-items: center; gap: 7px; font-size: 12px; min-width: 0; height: 22px; }
@@ -1582,6 +1735,8 @@ html.beat-4 .w-onair.on .oa-sign { box-shadow: 0 0 34px rgba(239, 68, 68, .9); }
 .oa-sub { font-size: clamp(10px, 9cqh, 14px); color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
 .w-onair.on .oa-sub { color: #fecaca; }
 .w-battery, .w-quotaring { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; gap: 1px; }
+/* these numbers change seldom, so they take the font's own digit widths: a tabular 1 leaves a gap before the % sign */
+:is(.w-battery, .w-quotaring) .g-val { font-variant-numeric: proportional-nums; }
 .g-sub.hot { color: #f87171; }
 
 /* ---------- top processes ---------- */

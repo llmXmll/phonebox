@@ -64,3 +64,46 @@ test('the details dialog shows its facts in one compact row and cuts a long titl
   expect(h2.clamp).toBe('2');
   expect(h2.height).toBeLessThan(70);
 });
+
+// a sessions widget of the given size with these rows; the work poll is stopped so the demo's sessions cannot replace them
+async function showIn(page, sessions, w, h) {
+  await layout(page, [{ ...widget('sessions'), w, h }]);
+  await page.evaluate(async (sessions) => {
+    const { D, emit } = await import('/panel/main.js');
+    window.onAppPause(true);
+    D.work = { sessions, github: { user: null, notifications: 0, reviewRequests: [], myPrs: [], error: null } };
+    emit('work');
+  }, sessions);
+}
+const many = (n, status, tag) => Array.from({ length: n }, (_, i) => session({ id: `claude:${tag}${i}`, project: `${tag}-project-${i}`, status, since: Date.now() - (i + 1) * 60_000 }));
+
+test('the list shows whole rows only: as many as fit share its height, and the others scroll in', async ({ page }) => {
+  for (const [w, h] of [[3, 3], [3, 6], [6, 4], [3, 2]]) {
+    await showIn(page, many(14, 'busy', 'b'), w, h);
+    await expect(page.locator('button.sess')).toHaveCount(14);
+    await expect(page.locator('.s-list')).toHaveClass(/\bfit\b/);
+    const fit = await page.locator('.s-list').evaluate((list) => {
+      const bottom = list.getBoundingClientRect().bottom;
+      const rows = [...list.querySelectorAll('.sess')].map((r) => r.getBoundingClientRect());
+      return { cut: rows.filter((r) => r.top < bottom - 0.5 && r.bottom > bottom + 0.5).length, whole: rows.filter((r) => r.bottom <= bottom + 0.5).length,
+        lowest: Math.min(...rows.map((r) => r.height)), scrolls: list.scrollHeight > list.clientHeight + 1 };
+    });
+    expect(fit.cut, `${w}x${h}: no row is cut by the card's edge`).toBe(0);
+    expect(fit.whole, `${w}x${h}: at least one whole row`).toBeGreaterThan(0);
+    expect(fit.lowest, `${w}x${h}: no row is squeezed below its two lines`).toBeGreaterThanOrEqual(40);
+    expect(fit.scrolls, `${w}x${h}: the other rows scroll in`).toBe(true);
+  }
+});
+
+test('the headline leads with the sessions waiting on you, and a narrow card drops whole counts instead of cutting one', async ({ page }) => {
+  await showIn(page, [...many(6, 'busy', 'b'), ...many(4, 'idle', 'i'), ...many(1, 'waiting', 'w'), ...many(1, 'completed', 'c')], 3, 3);
+  const sum = page.locator('.w-sessions .w-sum');
+  await expect(sum).toHaveText('1 waiting · 6 working · 4 idle · 1 finished');
+  const pieces = await sum.locator('.sum-f').evaluateAll((els) => els.map((e) => ({ text: e.textContent, top: e.offsetTop, whole: e.scrollWidth <= e.clientWidth })));
+  const shown = pieces.filter((p) => p.top === pieces[0].top);
+  expect(shown[0].text).toBe('1 waiting');
+  expect(shown.every((p) => p.whole)).toBe(true);
+  expect(shown.length).toBeLessThan(pieces.length);
+  // the waiting row leads the list
+  await expect(page.locator('button.sess').first()).toHaveClass(/\bwaiting\b/);
+});

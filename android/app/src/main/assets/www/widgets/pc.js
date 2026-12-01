@@ -1,4 +1,4 @@
-import { $, API, D, curPage, pages, PANEL_HEADERS, PREVIEW, LOCALE, Q_STYLE, api, bridge, cfg, cfgVersion, configMark, configReadSince, localWriteStored, loadConfig, color, cssVar, rulesPaused, toggleRulesPause, fillIcon, fmtDur, fmtHM, fmtMem, fmtReset, gotoPageRef, gpuMem, gpusOf, h, en, haptic, icon, openSheet, paceInfo, pad, pairedPcs, quotaProviders, r1, shortDur, shortGpu, store, switchPc, t, tick, toast, transport, emo, labelled, rich, tp, tpv, quotaText } from '../main.js';
+import { $, API, D, curPage, pages, PANEL_HEADERS, PREVIEW, LOCALE, Q_STYLE, api, bridge, cfg, cfgVersion, configMark, configReadSince, localWriteStored, loadConfig, color, cssVar, rulesPaused, toggleRulesPause, fillIcon, fmtDur, fmtHM, fmtMem, resetParts, gotoPageRef, gpuMem, gpusOf, h, en, haptic, icon, openSheet, paceInfo, pad, pairedPcs, quotaProviders, r1, shortDur, shortGpu, store, switchPc, t, tick, toast, transport, emo, labelled, rich, tp, tpv, quotaText } from '../main.js';
 import { W } from '../registry.js';
 import { canKillAnywhere, dialEl, every } from './helpers.js';
 
@@ -1873,7 +1873,8 @@ W.battery = {
         const b = JSON.parse(bridge.battery());
         box.style.setProperty('--q', b.plugged ? '#22c55e' : b.level <= 20 ? '#ef4444' : b.level <= 40 ? '#f59e0b' : '#84cc16');
         dial.set(b.level, b.level, '%');
-        sub.replaceChildren(rich((b.plugged ? '⚡ ' + tp('Charging') : tp('On battery')) + (b.temp ? ` · ${b.temp.toFixed(0)}°C` : '')));
+        // the temperature is isolated left to right, or an Arabic line shows it as "C°30"
+        sub.replaceChildren(rich((b.plugged ? '⚡ ' + tp('Charging') : tp('On battery')) + (b.temp ? ` · ⁦${b.temp.toFixed(0)}°C⁩` : '')));
       } catch (_) {}
     });
     return { update: load };
@@ -1962,19 +1963,30 @@ W.quotaring = {
     const prov = o.provider || 'claude', idx = Number(o.limit) || 0;
     const st = Q_STYLE[String(prov).split('@')[0]] || { color: '#94a3b8', logo: '●' };
     box.style.setProperty('--q', st.color);
-    const dial = dialEl(), label = h('div', 'g-label'), sub = h('div', 'g-sub');
+    // The caption: the service's name with the limit's period after it in a quieter tone, and under it when the limit
+    // resets, as two parts (the clock time and the time left) so that a narrow ring can keep just the time left.
+    const logo = h('span', 'g-logo', st.logo), who = h('span', 'g-who'), per = h('span', 'g-per');
+    logo.setAttribute('aria-hidden', 'true');
+    const at = h('span', 'g-at'), left = h('span', 'g-left');
+    const dial = dialEl(), label = h('div', 'g-label', logo, ' ', who, ' ', per), sub = h('div', 'g-sub');
     box.append(dial, label, sub);
     let last = 0;
     const render = () => {
       const p = quotaProviders().find((x) => x.id === prov);
       const l = p?.limits?.[idx];
-      if (!l) { dial.set(0, '—'); label.textContent = `${st.logo} ${p?.name || prov}`; sub.textContent = D.quotas ? tp('No data') : tp('Waiting…'); return; }
+      // no data yet: the service's id, written as a name ("Claude", not "claude")
+      const id = String(prov).split('@')[0];
+      who.textContent = p?.name || id.charAt(0).toUpperCase() + id.slice(1);
+      per.textContent = l ? quotaText(l.label) : '';
+      if (!l) { dial.set(0, '—'); sub.className = 'g-sub'; sub.textContent = D.quotas ? tp('No data') : tp('Waiting…'); return; }
       const pace = paceInfo(l);
       dial.style.setProperty('--qc', l.percent >= 95 ? '#ef4444' : l.percent >= 80 ? '#f59e0b' : 'var(--q)');
       dial.set(l.percent, Math.round(l.percent), '%', pace?.elapsed);
-      label.textContent = `${st.logo} ${p.name} · ${quotaText(l.label)}`;
-      sub.textContent = fmtReset(l.resetsAt); // clock time in the phone's zone and language, then the time left
-      sub.className = 'g-sub ' + (pace?.cls === 'over' ? 'hot' : '');
+      if (l.resetsAt) {
+        [at.textContent, left.textContent] = resetParts(l.resetsAt); // the clock time in the phone's zone and language
+        sub.replaceChildren(at, ' ', left);
+      } else sub.replaceChildren();
+      sub.className = 'g-sub' + (pace?.cls === 'over' ? ' hot' : '');
     };
     return { update(kind) { if (kind === 'tick' && Date.now() - last < 30_000) return; last = Date.now(); render(); } };
   },

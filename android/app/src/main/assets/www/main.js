@@ -794,30 +794,69 @@ export function wxLines({ humidity = false } = {}) {
 }
 
 export function wxBlock(opts = {}) {
-  const e = h('div', 'wx', h('span', 'wx-icon', '·'), h('span', 'wx-temp', '--°'),
-    h('div', 'wx-meta', h('span', 'wx-desc', t('w.loading')), h('span', 'wx-range muted')));
+  const ic = h('span', 'wx-icon'), deg = h('span', 'wx-temp'), desc = h('span', 'wx-desc', t('w.loading')), range = h('span', 'wx-range muted');
+  const e = h('div', 'wx wx-none', ic, deg, h('div', 'wx-meta', desc, range));
+  ic.hidden = deg.hidden = true;
   e.update = () => {
     const l = wxLines(opts);
+    // no forecast: only the short message (.wx-none), never a placeholder that looks like a reading; the last forecast is
+    // cleared too, so an old temperature never sits next to the new message
+    e.classList.toggle('wx-none', !l);
+    // no forecast to be had (not merely not here yet): the clock leaves the line out (style.css .wx-off)
+    e.classList.toggle('wx-off', !l && D.weather === false);
+    ic.hidden = deg.hidden = !l;
     if (!l) {
-      // no forecast: clear the last one too, so an old temperature never sits next to the new message
-      e.querySelector('.wx-icon').textContent = '·';
-      e.querySelector('.wx-temp').textContent = '--°';
-      e.querySelector('.wx-range').textContent = '';
-      e.querySelector('.wx-desc').textContent = D.weather === null ? t('w.loading') : t('w.weatherUnavailable');
+      ic.replaceChildren();
+      deg.textContent = '';
+      range.textContent = '';
+      desc.textContent = D.weather === null ? t('w.loading') : t('w.weatherUnavailable');
       return;
     }
-    e.querySelector('.wx-icon').replaceChildren(emo(l.icon));
-    e.querySelector('.wx-temp').textContent = l.temp;
-    e.querySelector('.wx-desc').textContent = l.desc;
-    e.querySelector('.wx-range').textContent = l.range;
+    ic.replaceChildren(emo(l.icon));
+    deg.textContent = l.temp;
+    desc.textContent = l.desc;
+    range.textContent = l.range;
   };
   return e;
 }
 
 // ---------------------------------------------------------------- status line (clock widget)
+// The phone's own battery, read across the bridge at most every 25 s: the status line is asked for once a second.
+let batRead = null, batAt = -Infinity;
+function batteryInfo() {
+  if (!bridge) return null;
+  if (Date.now() - batAt >= 25_000) {
+    batAt = Date.now();
+    try { const b = JSON.parse(bridge.battery()); batRead = { level: b.level, plugged: !!b.plugged }; } catch (_) { batRead = null; }
+  }
+  return batRead;
+}
+/** The phone's own battery for the status line: a phone, the level, and a bolt while it charges; null without a bridge. */
 export function phoneBattery() {
-  if (!bridge) return '';
-  try { const b = JSON.parse(bridge.battery()); return rich(`📱 ${b.level}%${b.plugged ? ' ⚡' : ''}`); } catch (_) { return ''; }
+  const b = batteryInfo();
+  return b && h('span', 'st-bat', icon('smartphone'), h('b', null, `${b.level}%`), b.plugged ? icon('zap') : null);
+}
+/**
+ * A translated count ("{n} waiting", "чекають на відповідь: {n}") as its words before and after the number, so a short
+ * line can keep the number whole and cut only the words. `text` is the string translated with COUNT_MARK for {n}; null
+ * when the translation does not hold the number. The isolates t() puts around a value in a right-to-left language go too.
+ */
+export const COUNT_MARK = '\u0001';
+export function countParts(text) {
+  const i = text.indexOf(COUNT_MARK);
+  if (i < 0) return null;
+  return [text.slice(0, i).replace(/\u2068$/, ''), text.slice(i + 1).replace(/^\u2069/, '')];
+}
+/**
+ * A count as spans: the words (.cw, each side) and the number (.cn), the whole text when it cannot be split. The spaces
+ * between the words and the number go with the number, so they stay when the words are cut short.
+ */
+export function countSpans(text, n) {
+  const parts = countParts(text);
+  if (!parts) return [text.split(COUNT_MARK).join(String(n))];
+  const [a, b] = parts;
+  const num = (/\s$/.test(a) ? ' ' : '') + n + (/^\s/.test(b) ? ' ' : '');
+  return [a.trim() && h('span', 'cw', a.trim()), h('span', 'cn', num), b.trim() && h('span', 'cw', b.trim())].filter(Boolean);
 }
 
 export function quotaProviders() { return D.quotas?.providers || []; }
@@ -835,24 +874,58 @@ export function providersFor(o = {}) {
 
 export function renderStatus(el, o = {}) {
   const via = transport();
-  const name = online ? (D.state?.host || 'PC') + (via === 'wifi' ? ' · ' + t('status.wiFi') : via === 'usb' ? ' · ' + t('status.usb') : '') : online === false ? t('panel.pcNotConnected') : t('panel.connecting');
-  const kids = [h('span', 'dot ' + (online ? 'on' : online === false ? 'off' : '')), h('span', null, name)];
-  const bat = phoneBattery();
-  if (bat) kids.push(h('span', 'sep', '·'), h('span', null, bat));
+  const name = online ? (D.state?.host || 'PC') : online === false ? t('panel.pcNotConnected') : t('panel.connecting');
+  const link = online && (via === 'wifi' ? t('status.wiFi') : via === 'usb' ? t('status.usb') : '');
+  const bat = batteryInfo();
+  const quotas = [];
   for (const p of quotaProviders()) {
     const l = p.limits?.[0];
-    if (!l || !quotaWanted(providersFor(o), p.id)) continue;
-    const s = h('span', 'qm', h('span', 'sep', '·'), p.name + ' ', h('b', null, Math.round(l.percent) + '%'));
-    if (l.percent >= 95) s.style.color = '#f87171'; else if (l.percent >= 80) s.style.color = '#fbbf24';
-    kids.push(s);
+    if (l && quotaWanted(providersFor(o), p.id)) quotas.push([p.name, l.percent]);
   }
   const waiting = (D.work?.sessions || []).filter((s) => s.status === 'waiting').length;
-  if (waiting) kids.push(h('span', 'sep', '·'), h('span', 'smini', t('status.waitingCount', { n: waiting })));
   const u = D.state?.update;
-  if (u) kids.push(h('span', 'sep', '·'), h('span', 'upd', rich(u.app && via !== 'usb' ? t('status.updateUsb', { version: u.latest }) : t('status.updateAvailable', { version: u.latest }))));
-  el.replaceChildren(...kids);
-  // Too long for the widget: drop the quota summaries, the most dispensable part.
-  while (el.scrollWidth > el.clientWidth + 1 && el.querySelector('.qm')) [...el.querySelectorAll('.qm')].pop().remove();
+  const upd = u ? (u.app && via !== 'usb' ? t('status.updateUsb', { version: u.latest }) : t('status.updateAvailable', { version: u.latest })) : '';
+  // Drawn again only when something it shows, or the room it has, changed: it is asked for on every state frame (once a
+  // second), and drawing it measures the line. The room comes from a ResizeObserver on the widget, not from a read here.
+  if (!el._ro && typeof ResizeObserver === 'function' && el.parentElement) {
+    el._ro = new ResizeObserver(([e]) => {
+      const w = Math.round(e.contentRect.width);
+      if (w !== el._w) { el._w = w; renderStatus(el, el._o); }
+    });
+    el._ro.observe(el.parentElement);
+  }
+  el._o = o;
+  // the typeface in the key too: a line measured in the fallback face while the bundled one loads is measured again
+  const key = JSON.stringify([online, name, link, bat, quotas, waiting, upd, el._ro ? el._w : el.clientWidth, document.fonts?.status]);
+  if (key === el._key) return;
+  el._key = key;
+  const kids = [h('span', 'dot ' + (online ? 'on' : online === false ? 'off' : '')), h('span', 'st-pc', name), link && h('span', 'st-via', link),
+    bat && h('span', 'st-bat', icon('smartphone'), h('b', null, `${bat.level}%`), bat.plugged ? icon('zap') : null)];
+  for (const [label, pct] of quotas) {
+    const v = h('b', null, Math.round(pct) + '%');
+    if (pct >= 95) v.style.color = '#f87171'; else if (pct >= 80) v.style.color = '#fbbf24';
+    kids.push(h('span', 'qm' + (pct >= 80 ? ' hot' : ''), label + ' ', v));
+  }
+  const sm = waiting ? h('span', 'smini', ...countSpans(t('status.waitingCount', { n: COUNT_MARK }), waiting)) : null;
+  kids.push(sm);
+  if (upd) kids.push(h('span', 'upd', rich(upd)));
+  el.classList.remove('fit', 'tight');
+  el.replaceChildren(...kids.filter(Boolean));
+  // Too long for the widget: what tells the least goes first. The link type, then the quotas that are not near their
+  // limit. Then a long PC name is cut with an ellipsis (.fit, style.css), or dropped when not even a few letters would
+  // show (the dot still tells the link is up). Then the phone's battery, an update notice, and the quotas near their
+  // limit. The waiting count goes last: it keeps its number by the red dot and lets the words go (.bare), and only a
+  // widget too narrow even for that cuts the rest (.tight).
+  const over = () => el.scrollWidth > el.clientWidth;
+  const drop = (sel) => { while (over() && el.querySelector(sel)) [...el.querySelectorAll(sel)].pop().remove(); };
+  drop('.st-via');
+  drop('.qm:not(.hot)');
+  const pc = online && over() && el.querySelector('.st-pc');
+  if (pc && pc.offsetWidth - (el.scrollWidth - el.clientWidth) < 3.5 * parseFloat(getComputedStyle(el).fontSize)) pc.remove();
+  if (over()) el.classList.add('fit');
+  for (const sel of ['.st-bat', '.upd', '.qm']) drop(sel);
+  if (sm && over() && sm.querySelector('.cw')) sm.classList.add('bare');
+  if (over()) el.classList.add('tight');
 }
 
 // ---------------------------------------------------------------- shortcuts
@@ -1149,12 +1222,16 @@ export const mediaHtml = () => `
 // ---------------------------------------------------------------- quotas
 export const Q_STYLE = { antigravity: { color: '#38bdf8', logo: '✦' }, claude: { color: '#d97757', logo: '✳' }, codex: { color: '#e5e7eb', logo: '◎' }, cursor: { color: '#67e8f9', logo: '◆' }, grok: { color: '#f8fafc', logo: '✶' } };
 
-export function fmtReset(ts) {
-  if (!ts) return '';
+/** When a limit resets, in two parts: the clock time (with the weekday when it is not today) and the time left. */
+export function resetParts(ts) {
   const d = new Date(ts);
   const hm = fmtHM(d);
   const day = d.toDateString() === new Date().toDateString() ? hm : d.toLocaleDateString(LOCALE, { weekday: 'short' }) + ' ' + hm;
-  return `${day} · ${t('time.inDur', { dur: fmtDur(ts - Date.now()) })}`;
+  return [day, t('time.inDur', { dur: fmtDur(ts - Date.now()) })];
+}
+export function fmtReset(ts) {
+  if (!ts) return '';
+  return resetParts(ts).join(' · ');
 }
 
 /** Compares the share of the quota used with the share of the window elapsed. */
