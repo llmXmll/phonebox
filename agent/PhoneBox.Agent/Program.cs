@@ -392,11 +392,14 @@ app.MapGet("/api/lan", (ConfigStore cfg) => Results.Json(new
 }));
 
 app.MapGet("/api/update", (UpdateService upd, ConfigStore cfg, HttpRequest req) =>
-    Results.Json(new { status = upd.Status(!RequestGate.IsIosApp(req.Headers)), auto = cfg.Get().Updates.Auto, installed = UpdateService.CanUpdateAgent }));
+    Results.Json(new { status = upd.Status(!RequestGate.IsIosApp(req.Headers)), auto = cfg.Get().Updates.Auto, installed = UpdateService.CanUpdateAgent,
+        securityReview = cfg.Get().Updates.SecurityReview }));
 // Settings › General: install the phone app on a phone that does not have it yet (local only).
 app.MapPost("/api/phone/install", async (UpdateService upd) =>
     await upd.InstallAppAsync() is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
-app.MapPost("/api/update/check", async (UpdateService upd) => { await upd.CheckAsync(); return Results.Json(upd.Status()); });
+app.MapPost("/api/update/check", async (UpdateService upd) => { await upd.CheckAsync(); upd.EnsureReview(); return Results.Json(upd.Status()); });
+// Settings › Updates: run Claude's security review of the update on offer again (local only)
+app.MapPost("/api/update/review", (UpdateService upd) => { upd.EnsureReview(force: true); return Results.Accepted(); });
 app.MapPost("/api/update/apply", (UpdateService upd) => { _ = Task.Run(() => upd.ApplyAsync()); return Results.Accepted(); });
 
 app.MapPost("/api/restart", (IHostApplicationLifetime life) =>

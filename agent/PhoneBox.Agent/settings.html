@@ -1136,6 +1136,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p class="hint" style="margin:0 0 12px"><span data-i18n="s.upd.checksBefore">Checks</span> <span id="updRepo"></span> <span data-i18n="s.upd.checksAfter">on GitHub every 6 hours. The phone app is installed over USB without a prompt on the phone; the agent replaces its own files and restarts.</span></p>
         <dl id="updInfo"></dl>
         <div class="row" style="margin-top:12px"><button class="btn" id="updCheck" data-i18n="s.updates.check">Check now</button><button class="btn primary" id="updApply" hidden data-i18n="s.updates.apply">Update now</button><span class="hint" id="updState"></span></div>
+        <p id="updReviewLine" hidden style="margin:10px 0 0"></p>
       </div>
     </section>
 
@@ -5080,7 +5081,95 @@ function renderUpdate(u) {
   top.title = [agentUpdate && `${t('s.adv.agent')}: ${s.agentVersion} → ${s.latest}`,
     s.appUpdate && `${t('s.adv.phoneApp')}: ${s.appVersion} → ${s.latest}`].filter(Boolean).join('\n');
   $('updState').textContent = s.error ? s.error : s.state !== 'idle' ? s.state + '…' : '';
+  updReview(u, agentUpdate || s.appUpdate);
 }
+
+// ---------------------------------------------------------------- update security review (Claude)
+// With updates.securityReview on, the agent installs nothing by itself: Claude reviews the release's code changes first,
+// and this popup shows the result and the new features. The update installs only from its button.
+let lastUpdate = null, reviewPoll = null;
+function reviewActive(u = lastUpdate) { return !!(u && u.securityReview && u.status && u.status.review); }
+function updReview(u, pending) {
+  lastUpdate = u;
+  clearTimeout(reviewPoll);
+  const r = u.securityReview && u.status ? u.status.review : null;
+  const line = $('updReviewLine');
+  if (line) {
+    line.hidden = !(r && pending);
+    if (r && pending) line.replaceChildren(reviewBadge(r), ' ', h('a', { href: '#', onclick: (e) => { e.preventDefault(); openUpdatePopup(); } }, tc('Show details')));
+  }
+  if (!r || !pending) { closeUpdatePopup(); return; }
+  if (r.state === 'running') reviewPoll = setTimeout(async () => {
+    try { updReviewRefresh(await (await fetch('/api/update')).json()); } catch (_) {}
+  }, 8000);
+  // shows by itself once per version and result; "Later" keeps it closed until the next one
+  const key = `pbUpdatePopup:${u.status.latest}:${r.state}`;
+  if (r.state !== 'running' && !localStorage.getItem(key)) { localStorage.setItem(key, '1'); openUpdatePopup(); }
+  else if ($('updPopup')) openUpdatePopup(); // already open: show the newer result
+}
+function updReviewRefresh(u) {
+  const s = u.status;
+  updReview(u, !!((s.agentUpdate && u.installed) || s.appUpdate));
+}
+function reviewBadge(r) {
+  const [text, color] = r.state === 'running' ? [tc('Claude is checking this update…'), 'var(--muted, #888)']
+    : r.state === 'failed' ? [tc('Security check could not run'), 'var(--warn)']
+    : r.verdict === 'ok' ? [tc('Security check: no problems found'), 'var(--ok)']
+    : r.verdict === 'caution' ? [tc('Security check: worth a look'), 'var(--warn)']
+    : [tc('Security check: risk found'), 'var(--danger)'];
+  return h('strong', { style: { color } }, text);
+}
+function closeUpdatePopup() { $('updPopup')?.remove(); }
+function openUpdatePopup() {
+  const u = lastUpdate;
+  if (!reviewActive(u)) return;
+  const s = u.status, r = s.review;
+  const sev = { high: 'var(--danger)', medium: 'var(--warn)', low: 'var(--accent)', info: 'var(--muted, #888)' };
+  const section = (title, ...kids) => h('div', { style: { marginTop: '14px' } }, h('h4', { style: { margin: '0 0 6px' } }, title), ...kids);
+  const findings = (r.findings || []).map((f) => h('li', { style: { marginBottom: '6px' } },
+    h('strong', { style: { color: sev[(f.severity || '').toLowerCase()] || 'inherit' } }, `[${f.severity}] `), f.title,
+    f.file ? h('code', { style: { marginLeft: '6px', fontSize: '12px' } }, f.file) : null,
+    f.detail ? h('div', { class: 'hint' }, f.detail) : null));
+  const features = r.features || [];
+  const risky = r.state === 'done' && r.verdict === 'risk';
+  const unchecked = r.state !== 'done';
+  const install = h('button', { class: 'btn primary', id: 'updPopupInstall' },
+    risky ? tc('Install anyway') : unchecked && r.state === 'running' ? tc('Install without waiting') : tc('Update now'));
+  if (risky) { install.className = 'btn danger'; }
+  let armed = !risky;
+  install.onclick = () => {
+    // a risk needs a second, deliberate click
+    if (!armed) { armed = true; install.textContent = tc('Click again to install despite the risk'); return; }
+    closeUpdatePopup();
+    $('updApply').onclick();
+  };
+  const body = h('div', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'updPopupTitle', class: 'card',
+    style: { maxWidth: '640px', width: 'calc(100% - 32px)', maxHeight: 'calc(100vh - 64px)', overflow: 'auto', margin: '32px auto', position: 'relative' } },
+    h('h3', { id: 'updPopupTitle', style: { marginTop: 0 } }, tcv('Update available: {from} → {to}', { from: s.agentUpdate ? s.agentVersion : (s.appVersion || s.agentVersion), to: s.latest })),
+    h('p', { style: { margin: '0 0 8px' } }, tc('Please click to update. Claude reviewed the code changes in this release first:')),
+    h('div', {}, reviewBadge(r)),
+    r.summary ? h('p', {}, r.summary) : null,
+    r.state === 'failed' ? h('p', { class: 'hint' }, r.error || '') : null,
+    r.state === 'failed' ? h('p', { class: 'hint' }, tc('Nothing was installed. You can still update, but the code changes were not checked.')) : null,
+    findings.length ? section(tc('Security findings'), h('ul', { style: { paddingLeft: '18px', margin: 0 } }, ...findings)) : null,
+    (r.flags || []).length ? h('details', { style: { marginTop: '10px' } }, h('summary', {}, tcv('Automatic scan: {n} items for the review', { n: r.flags.length })),
+      h('ul', { style: { paddingLeft: '18px' } }, ...r.flags.map((f) => h('li', {}, f)))) : null,
+    features.length ? section(tc('New in this update'), h('ul', { style: { paddingLeft: '18px', margin: 0 } }, ...features.map((f) => h('li', {}, f)))) : null,
+    r.via ? h('p', { class: 'hint', style: { marginTop: '12px' } }, tcv('Checked with {via}', { via: r.via })) : null,
+    h('div', { class: 'row', style: { marginTop: '14px', gap: '8px', flexWrap: 'wrap' } },
+      install,
+      r.state !== 'running' ? h('button', { class: 'btn', onclick: async () => {
+        await fetch('/api/update/review', { method: 'POST' });
+        updReviewRefresh(await (await fetch('/api/update')).json());
+      } }, tc('Check again')) : null,
+      s.releaseUrl ? h('a', { class: 'btn', href: s.releaseUrl, target: '_blank', rel: 'noopener' }, tc('Release notes')) : null,
+      h('button', { class: 'btn', onclick: closeUpdatePopup }, tc('Later'))));
+  const overlay = h('div', { id: 'updPopup', style: { position: 'fixed', inset: '0', background: 'rgba(0,0,0,.45)', zIndex: '1000', overflow: 'auto' },
+    onclick: (e) => { if (e.target === overlay) closeUpdatePopup(); } }, body);
+  const had = $('updPopup');
+  if (had) had.replaceWith(overlay); else document.body.append(overlay);
+}
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeUpdatePopup(); });
 $('updCheck').onclick = async () => {
   $('updState').textContent = 'checking…';
   await fetch('/api/update/check', { method: 'POST' });
@@ -5089,6 +5178,8 @@ $('updCheck').onclick = async () => {
 $('updTop').onclick = () => {
   // the agent restarts when it updates: unsaved changes would be lost
   if (!$('save').disabled) { toast(t('s.js.saveFirst'), true); return; }
+  // with the security review on, the button shows the review and the new features first
+  if (reviewActive()) { openUpdatePopup(); return; }
   $('updApply').onclick();
 };
 let updateRun = 0; // a newer click's wait owns the toast

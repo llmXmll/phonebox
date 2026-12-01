@@ -383,6 +383,12 @@ public sealed class UpdateConfig
     /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place).</summary>
     public bool Auto { get; set; } = true;
     public string Repo { get; set; } = "ersinkoc/phonebox";
+    /// <summary>
+    /// Before an update is offered, Claude reviews its code changes for security (the Claude Code CLI, or the Claude API
+    /// with ANTHROPIC_API_KEY). Nothing then installs by itself, Auto included: the settings page shows the results and
+    /// the new features, and the update installs when it is clicked.
+    /// </summary>
+    public bool SecurityReview { get; set; } = true;
 }
 
 public sealed class ClaudeConfig

@@ -8,7 +8,7 @@ using System.Text.Json;
 namespace PhoneBox.Agent;
 
 public sealed record UpdateStatus(string AgentVersion, string? AppVersion, string? Latest, string? ReleaseUrl,
-    bool AgentUpdate, bool AppUpdate, long? LastCheck, string State, string? Error);
+    bool AgentUpdate, bool AppUpdate, long? LastCheck, string State, string? Error, UpdateReview? Review = null);
 
 /// <summary>
 /// Keeps the agent and the phone app up to date from GitHub releases (PhoneBox-&lt;v&gt;.apk and
@@ -19,7 +19,8 @@ public sealed record UpdateStatus(string AgentVersion, string? AppVersion, strin
 ///    restarts itself. Only when running from the installed location, never from a build folder. An agent running
 ///    from PhoneBox.app (the macOS disk image, PhoneBox-&lt;v&gt;-&lt;rid&gt;.dmg) replaces the whole app from the new image.
 /// </summary>
-public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicationLifetime life, ILogger<UpdateService> log) : BackgroundService
+public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicationLifetime life, ILogger<UpdateService> log,
+    IServiceProvider? services = null) : BackgroundService
 {
     private static readonly string InstallDir = AppPaths.InstallDir;
     private static readonly string ExeName = OperatingSystem.IsWindows() ? "PhoneBoxAgent.exe" : "PhoneBoxAgent";
@@ -29,7 +30,14 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     private readonly SemaphoreSlim _gate = new(1, 1);
 
     private Release? _latest;
+    private string? _notes; // the latest release's notes (GitHub release body)
     private long? _lastCheck;
+    // Settings › General › Updates › security review: the review of the update on offer, and the one being made
+    private UpdateReviewer? _reviewer;
+    private UpdateReviewer Reviewer => _reviewer ??= new UpdateReviewer(ApiStringAsync, log);
+    private volatile UpdateReview? _review;
+    private Task? _reviewRun;
+    private readonly object _reviewLock = new();
     private string _state = "idle";
     private string? _error;
     // phones whose app update failed for _phoneRetryFor; kept apart from AppVersion, which any phone's request sets
@@ -90,7 +98,57 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
             latest is not null && Newer(latest, AppPaths.Version) && (RunningInBundle ? _latest!.AgentDmg : _latest!.AgentZip) is not null,
             includeAndroid && latest is not null && _latest!.Apk is not null
                 && (appVersion is not null && Newer(latest, appVersion) || PhoneRetryPending),
-            _lastCheck, _state, _error);
+            _lastCheck, _state, _error, cfg.Get().Updates.SecurityReview && _review is { } r && r.To == latest ? r : null);
+    }
+
+    /// <summary>
+    /// The version the update starts from: the agent's own, or the phone app's when only the app is behind. The review
+    /// covers the code between that release and the latest one.
+    /// </summary>
+    private string? ReviewFrom(UpdateStatus s) =>
+        s.AgentUpdate ? AppPaths.Version.Split('-')[0] : s.AppUpdate ? (s.AppVersion ?? AppPaths.Version).Split('-')[0] : null;
+
+    /// <summary>
+    /// Starts the security review of the update on offer, once per version: a review on disk is used as it is, a failed
+    /// one runs again on the next check (or when asked with <paramref name="force"/>). Nothing is installed by it.
+    /// </summary>
+    public void EnsureReview(bool force = false)
+    {
+        if (!cfg.Get().Updates.SecurityReview) return;
+        var s = Status();
+        if (_latest is not { } latest || ReviewFrom(s) is not { } from) return;
+        lock (_reviewLock)
+        {
+            if (_reviewRun is { IsCompleted: false }) return;
+            if (!force && _review is { } have && have.To == latest.Version && have.From == from && have.State == "done") return;
+            if (!force && _review is { State: "failed" } failed && failed.To == latest.Version && failed.From == from
+                && DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() - failed.At < 3 * 3600_000) return; // retried at most every 3 hours
+            if (!force && Reviewer.Cached(from, latest.Version) is { } cached) { _review = cached; return; }
+            var repo = cfg.Get().Updates.Repo;
+            var notes = _notes;
+            _review = new UpdateReview(from, latest.Version, "running", null, null, [], UpdateReviewer.Features(notes), [], null, null,
+                DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
+            _reviewRun = Task.Run(async () =>
+            {
+                var review = await Reviewer.RunAsync(repo, from, latest.Version, notes, life.ApplicationStopping);
+                _review = review;
+                await NotifyAsync(review);
+            });
+        }
+    }
+
+    /// <summary>macOS: a notification that the update is ready to look at, with what the review said.</summary>
+    private async Task NotifyAsync(UpdateReview r)
+    {
+        try
+        {
+            if (services?.GetService(typeof(IMacNotifier)) is not IMacNotifier notifier) return;
+            var verdict = r.State != "done" ? "Security check could not run"
+                : r.Verdict switch { "ok" => "Security check: no problems found", "caution" => "Security check: worth a look", _ => "Security check: RISK found" };
+            await notifier.PostAsync($"PhoneBox {r.To} is available", verdict,
+                "Open PhoneBox Settings and click Update to see the results and install.", null, "phonebox-update", life.ApplicationStopping);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException) { log.LogInformation("update notification failed: {Msg}", ex.Message); }
     }
 
     protected override async Task ExecuteAsync(CancellationToken ct)
@@ -110,7 +168,9 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                 // a failed check (GitHub answering 504 now and then) is retried soon instead of in 6 hours
                 nextCheck = DateTime.UtcNow + (_error?.StartsWith("Update check failed") == true ? TimeSpan.FromMinutes(15) : TimeSpan.FromHours(6));
             }
-            if (cfg.Get().Updates.Auto) await ApplyAsync(ct, automatic: true);
+            // with the security review on, nothing installs by itself: the update waits for its review and a click
+            if (cfg.Get().Updates.SecurityReview) EnsureReview();
+            else if (cfg.Get().Updates.Auto) await ApplyAsync(ct, automatic: true);
             await Task.Delay(TimeSpan.FromMinutes(1), ct);
         }
     }
@@ -135,6 +195,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                 if (a.GetProperty("browser_download_url").GetString() is { } url && a.TryGetProperty("url", out var api) && api.GetString() is { } apiUrl)
                     _apiUrls[url] = apiUrl;
             _latest = SelectAssets(r, AppPaths.Rid);
+            _notes = r.TryGetProperty("body", out var body) && body.ValueKind == JsonValueKind.String ? body.GetString() : null;
             _lastCheck = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
             _error = null;
             _state = "idle";

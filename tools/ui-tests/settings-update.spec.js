@@ -116,3 +116,60 @@ test('a run longer than a minute still ends with its error', async ({ page }) =>
   await page.clock.runFor(100_000);
   await expect(page.locator('#toast')).toContainText('The late failure.');
 });
+
+// Updates › security review: with it on, the header button shows Claude's review and the new features first, and the
+// update installs from the popup's own button. A risk needs a second click; a review that could not run says so.
+const review = (over) => ({ from: '0.9.22', to: '0.9.23', state: 'done', verdict: 'ok', summary: 'Only UI changes.',
+  findings: [], features: ['A humidity option'], flags: [], error: null, via: 'Claude Code', at: Date.now(), ...over });
+async function openReviewed(page, st) {
+  await page.goto('/settings/#shortcuts');
+  await expect(page.locator('#save')).toBeVisible();
+  await page.evaluate((st) => {
+    const original = window.fetch;
+    window.applied = 0;
+    window.fetch = (url, options) => {
+      const path = String(url);
+      if (path === '/api/update') return Promise.resolve(Response.json({ status: st, auto: true, installed: true, securityReview: true }));
+      if (path === '/api/update/apply') { window.applied++; return Promise.resolve(Response.json({ ok: true })); }
+      return original(url, options);
+    };
+    return loadInfo();
+  }, st);
+}
+
+test('a reviewed update pops up with the check and the new features, and installs from its button', async ({ page }) => {
+  await openReviewed(page, status({ agentUpdate: true, review: review() }));
+  const popup = page.locator('#updPopup');
+  await expect(popup).toBeVisible(); // shows by itself the first time
+  await expect(popup).toContainText('Update available: 0.9.22 → 0.9.23');
+  await expect(popup).toContainText('no problems found');
+  await expect(popup).toContainText('A humidity option');
+  await popup.getByRole('button', { name: 'Later' }).click();
+  await expect(popup).toBeHidden();
+  expect(await page.evaluate(() => window.applied)).toBe(0);
+  await page.locator('#updTop').click();
+  await expect(popup).toBeVisible();
+  await page.locator('#updPopupInstall').click();
+  await expect.poll(() => page.evaluate(() => window.applied)).toBe(1);
+});
+
+test('a risk found by the review needs a second click to install', async ({ page }) => {
+  await openReviewed(page, status({ agentUpdate: true, latest: '0.9.24', review: review({ to: '0.9.24', verdict: 'risk',
+    findings: [{ severity: 'high', title: 'Sends the token to a new host', detail: 'evil.example.com', file: 'a.cs' }] }) }));
+  const popup = page.locator('#updPopup');
+  await expect(popup).toContainText('risk found');
+  await expect(popup).toContainText('Sends the token to a new host');
+  const install = page.locator('#updPopupInstall');
+  await install.click();
+  expect(await page.evaluate(() => window.applied)).toBe(0);
+  await install.click();
+  await expect.poll(() => page.evaluate(() => window.applied)).toBe(1);
+});
+
+test('a review that could not run says so', async ({ page }) => {
+  await openReviewed(page, status({ agentUpdate: true, latest: '0.9.25', review: review({ to: '0.9.25', state: 'failed', verdict: null,
+    error: 'Claude is not set up here' }) }));
+  const popup = page.locator('#updPopup');
+  await expect(popup).toContainText('Security check could not run');
+  await expect(popup).toContainText('Claude is not set up here');
+});
