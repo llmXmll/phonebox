@@ -1190,6 +1190,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.cd.plexChecking": "Se verifică…",
       "s.cd.plexLoading": "Se încarcă…",
       "s.area.layout": "Aspect",
+      "s.area.look": "Aspect",
       "s.area.data": "Widgeturi și date",
       "s.area.connections": "Conexiuni",
       "s.area.device": "Dispozitiv",

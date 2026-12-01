@@ -1195,6 +1195,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.cd.plexChecking": "กำลังตรวจสอบ…",
       "s.cd.plexLoading": "กำลังโหลด…",
       "s.area.layout": "จัดวาง",
+      "s.area.look": "รูปลักษณ์",
       "s.area.data": "วิดเจ็ตและข้อมูล",
       "s.area.connections": "การเชื่อมต่อ",
       "s.area.device": "อุปกรณ์",
