@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Charts: calmer graphs. A smooth 2 px line (a monotone curve that never overshoots, with sampling jitter eased
+  out; the latest value stays exact) over a faint wash that fades out, and a dot marking now. Stat graphs are no
+  longer dimmed, and the values in a chart's header are white with a small coloured dot instead of coloured text.
 - Display: **Paint every widget in the accent colour** (`display.mono`, off by default). CPU, GPU, RAM and network
   colours, charts, dials, labels, notes, deck keys and the visualizer all take the accent colour, so AMOLED black with
   a red accent gives an all red panel. Warning colours on dials (80% and 95%) stay as they are.

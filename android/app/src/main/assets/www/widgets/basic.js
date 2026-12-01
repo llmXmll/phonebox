@@ -407,8 +407,9 @@ W.chart = {
           main.replaceChildren(...keys.map((k) => {
             const mm = METRICS[k];
             const [v, u] = metricText(mm, s);
-            const e = h('span', 'multi', (k === 'down' ? '↓ ' : k === 'up' ? '↑ ' : tp(mm.label) + ' '), h('b', null, v + ' ' + u));
-            e.style.color = color(mm.color);
+            const mark = h('i', 'mk');
+            mark.style.background = color(mm.color);
+            const e = h('span', 'multi', mark, (k === 'down' ? '↓ ' : k === 'up' ? '↑ ' : tp(mm.label) + ' '), h('b', null, v + ' ' + u));
             return e;
           }));
           head.lastChild.textContent = isNet && s.ping ? tpv('Ping {ms} · loss {loss}%', { ms: s.ping.ms != null ? Math.round(s.ping.ms) + ' ' + tp('ms') : '—', loss: s.ping.lossPct }) : '';

@@ -6,7 +6,7 @@ test('every chart area is painted before the first metric line', async ({ page }
     const { chart } = await import('/panel/main.js');
     const order = [];
     const context = {
-      clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {},
+      clearRect() {}, beginPath() {}, moveTo() {}, lineTo() {}, closePath() {}, bezierCurveTo() {}, arc() {},
       createLinearGradient: () => ({ addColorStop() {} }),
       fill: () => order.push('area'),
       stroke: () => order.push(context.strokeStyle),
@@ -18,7 +18,7 @@ test('every chart area is painted before the first metric line', async ({ page }
     ]);
     return order;
   });
-  expect(painted).toEqual(['area', 'area', '#ffcc00', '#00cc00']);
+  expect(painted.slice(0, 4)).toEqual(['area', 'area', '#ffcc00', '#00cc00']);
 });
 
 test('Pages shows Windows sensor setup and the state reported by the agent', async ({ page }) => {
