@@ -26,6 +26,10 @@ body[data-theme="midnight"] { --bg: #060a17; --card: rgba(120, 150, 255, 0.07); 
 body[data-theme="warm"] { --bg: #0e0907; --card: rgba(255, 196, 150, 0.06); --card-hi: rgba(255, 196, 150, 0.1); --line: rgba(255, 196, 150, 0.1); --text: #f6ede5; --muted: #a8968a; --dim: #6f6259; }
 body[data-theme="graphite"] { --bg: #16181c; --card: rgba(255, 255, 255, 0.06); --card-hi: rgba(255, 255, 255, 0.09); --line: rgba(255, 255, 255, 0.1); }
 body[data-theme="graphite"]::before { opacity: .45; }
+/* every widget in the accent colour (Settings › Display): the metric colours, and each widget's own colour, become the accent */
+:root[data-mono] { --cpu: var(--accent); --gpu: var(--accent); --ram: var(--accent); --net: var(--accent); --up: var(--accent); --ok: var(--accent); }
+:root[data-mono] body * { --c: var(--accent) !important; --q: var(--accent) !important; --lc: var(--accent) !important; --cc: var(--accent) !important; --nu: var(--accent) !important; --k: var(--accent) !important; }
+:root[data-mono] .w-note { --n: var(--accent) !important; }
 #dots i.on { background: color-mix(in srgb, var(--accent, #fff) 55%, white); }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }

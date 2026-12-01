@@ -548,6 +548,7 @@ window.PhoneBoxLocaleData = Object.assign(window.PhoneBoxLocaleData || {}, {
       "s.display.theme.graphite": "Grafit",
       "s.display.accent": "Barva akcentu",
       "s.display.artTint": "Tónování pozadí s obrázky alba",
+      "s.display.mono": "Obarvit všechny widgety barvou zvýraznění",
       "s.display.orientation": "Orientace",
       "s.display.orientation.landscape": "Krajina",
       "s.display.orientation.portrait": "Portrét",

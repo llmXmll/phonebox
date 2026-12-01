@@ -14,6 +14,9 @@
   phone: a calm grotesque with round dots and clear figures that keep their width as they tick. Latin, Latin Extended
   and Vietnamese; other scripts keep the system font. It is registered as `PhoneBox Sans` in `/panel/fonts.css`, which
   the settings page shares, so a later change of typeface touches only that file.
+- Display: **Paint every widget in the accent colour** (`display.mono`, off by default). CPU, GPU, RAM and network
+  colours, charts, dials, labels, notes, deck keys and the visualizer all take the accent colour, so AMOLED black with
+  a red accent gives an all red panel. Warning colours on dials (80% and 95%) stay as they are.
 - Updates: a **security review by Claude** before an update is offered (on by default, `updates.securityReview`).
   When a new release is found, the code changes between the installed version and the new one (GitHub's compare of
   the two tags) go to Claude (`claude-opus-5-5`) through the Claude Code CLI when it is installed and signed in, or the
