@@ -1,4 +1,4 @@
-import { $, API, D, LEVEL_COLOR, alarmWake, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef } from '../main.js';
+import { $, API, D, LEVEL_COLOR, alarmWake, phoneMediaArt, phoneMediaControl, phoneAudio, phoneMute, phoneVolume, setMediaChoice, swapOn, swapPhone, LOCALE, mediaHtml, METRICS, PANEL_HEADERS, PREVIEW, Q_STYLE, S_ORDER, agentClock, ago, api, averageColor, buildLayout, buzz, cfg, chime, cfgVersion, chart, color, cssVar, currentProcessesSort, emit, fillIcon, fmtClock, clockPeriod, fmtDur, fmtHM, fmtMem, fmtReset, fmtTime, fmtValue, gotoProcesses, gpuMem, gpusOf, h, en, haptic, hasProcessesPage, hist, hour12, icon, keyButton, setKeyFace, labelled, levelOf, media, mediaPosMs, metricText, online, openSheet, paceInfo, pad, prRow, pushView, quotaProviders, quotaWanted, r1, registerProcessesSorter, renderStatus, ringSvg, setArtColor, configMark, configReadSince, localWriteStored, setMediaState, setVolDragging, shortDur, shortGpu, store, t, tick, toast, volDragging, wxBlock, wxDeg, wxIcon, emo, rich, tp, tpv, quotaText, providersFor, pages, curPage, gotoPageRef, COUNT_MARK, countSpans } from '../main.js';
 import { W } from '../registry.js';
 import { weekStartDay } from './time.js';
 import { invalidateDeckState } from './controls.js';
@@ -28,26 +28,35 @@ W.clock = {
     const wx = o.weather !== false ? wxBlock() : null;
     box.classList.toggle('clock-centered', o.align === 'center');
     box.append(status || '', h('div', 'clock', hh, colon, mm, ss, ap), date || '', wx || '');
-    box.style.setProperty('--tf', (0.84 - (status ? 0.1 : 0) - (date ? 0.11 : 0) - (wx ? 0.2 : 0)).toFixed(2));
+    const tf = 0.84 - (status ? 0.1 : 0) - (date ? 0.11 : 0);
+    box.style.setProperty('--tf', (tf - (wx ? 0.2 : 0)).toFixed(2));
+    box.style.setProperty('--tf-nowx', tf.toFixed(2)); // the time's share while the weather line is left out (.wx-off)
+    // a day period and the seconds widen the time: style.css draws it a little smaller with them, so it fits. Both
+    // settings are in buildLayout's key, so a change makes a new widget and the classes are set once here.
+    box.classList.toggle('clock-h12', hour12());
+    box.classList.toggle('clock-nosec', cfg.display?.showSeconds === false);
+    const put = (el, text) => { if (el.textContent !== text) el.textContent = text; };
     return {
       // without the weather line the clock must not make the panel fetch the weather
       needs: wx ? W.clock.needs : W.clock.needs.filter((k) => k !== 'weather'),
       update(kind) {
         if (kind === 'tick') {
           const now = new Date();
-          const H = now.getHours(), h12 = hour12();
-          hh.textContent = h12 ? String(H % 12 || 12) : pad(H);
-          ap.textContent = h12 ? clockPeriod(now) : '';
-          mm.textContent = pad(now.getMinutes());
-          ss.textContent = cfg.display?.showSeconds === false ? '' : pad(now.getSeconds());
+          const H = now.getHours(), h12 = hour12(), secs = cfg.display?.showSeconds !== false;
+          // a text set again unchanged still costs a layout: only the seconds change every tick
+          put(hh, h12 ? String(H % 12 || 12) : pad(H));
+          put(ap, h12 ? clockPeriod(now) : '');
+          put(mm, pad(now.getMinutes()));
+          put(ss, secs ? pad(now.getSeconds()) : '');
           // the colon blinks once a second from here, not from a CSS animation: a running animation makes the browser draw a frame
           // on every display refresh (120 a second on some phones) for something that changes once a second
           colon.classList.toggle('dim', now.getSeconds() % 2 === 1);
-          if (date) date.textContent = now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' });
+          if (date) put(date, now.toLocaleDateString(LOCALE, { weekday: 'long', day: 'numeric', month: 'long' }));
           if (status && now.getSeconds() % 30 === 0) renderStatus(status, o); // battery
         } else if (kind === 'weather') wx?.update();
         else if (status) renderStatus(status, o);
       },
+      destroy() { status?._ro?.disconnect(); },
     };
   },
 };
@@ -445,7 +454,8 @@ W.meters = {
         const gpus = gpusOf(D.state);
         for (const g of gpus) {
           const m = gpuMem(g);
-          if (m) rows.push(meter(gpus.length > 1 ? `${m.label === 'VRAM' ? 'VRAM' : 'GPU'} · ${shortGpu(g.name)}` : m.label === 'VRAM' ? 'VRAM' : tp('GPU MEMORY'),
+          // in this short line the family name gives way to the model number: "RTX 4080", not "GeForce RTX …"
+          if (m) rows.push(meter(gpus.length > 1 ? `${m.label === 'VRAM' ? 'VRAM' : 'GPU'} · ${shortGpu(g.name).replace(/^(GeForce|Radeon)\s+(?=.*\d)/i, '')}` : m.label === 'VRAM' ? 'VRAM' : tp('GPU MEMORY'),
             `${r1(m.used)} / ${Math.round(m.total)} ${tp('GB')}`, (m.used / m.total) * 100, cssVar('--gpu')));
         }
         const disks = h('div', 'disks', ...(pc.disks || []).map((dk) => meter(dk.name === '/' ? tp('DISK') : dk.name, Math.round((dk.usedGb / dk.totalGb) * 100) + '%', (dk.usedGb / dk.totalGb) * 100, '#94a3b8')));
@@ -679,9 +689,42 @@ W.sessions = {
   needs: ['work', 'tick'],
   create(box) {
     const sum = h('span', 'w-sum');
-    const list = h('div', 's-list', h('div', 'empty', t('sess.waitingData')));
+    const list = h('div', 's-list none', h('div', 'empty', t('sess.waitingData')));
     box.append(h('div', 'w-head', h('span', 's-label', t('w.sessions')), sum), list);
     box.style.setProperty('--c', '#d97757');
+    // Whole rows only: as many rows as fit at their natural height (.sess min-height) share the list's height, so the
+    // card never ends in a half row; the rest scroll into view a row at a time (scroll-snap). Measured again only
+    // when the list changes size, not on every tick.
+    let fitRows = 0, sumText = null;
+    const rowsById = new Map(); // session id -> its row, kept across updates
+    const noneEl = h('div', 'empty', t('w.noAiSessions'));
+    // the leading count's words when hardly any of them would show: left out, so the number stands alone (by a red dot
+    // when it is the waiting count, as in the clock's status line)
+    const bareLead = () => {
+      const lead = sum.firstElementChild;
+      if (!lead) return;
+      lead.classList.remove('bare');
+      const words = [...lead.querySelectorAll('.cw')];
+      // cut to less than half, or to under 2em: a stub such as "wa…" tells nothing the dot and the number do not
+      const shown = words.reduce((n, w) => n + w.clientWidth, 0), full = words.reduce((n, w) => n + w.scrollWidth, 0);
+      if (shown < full && (shown < full / 2 || shown < 2 * parseFloat(getComputedStyle(lead).fontSize))) lead.classList.add('bare');
+    };
+    const fit = () => {
+      const row = list.querySelector('.sess');
+      if (!row) return;
+      const cs = getComputedStyle(list);
+      const room = list.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+      if (!(room > 0)) return;
+      const gap = parseFloat(cs.rowGap) || 0;
+      const min = parseFloat(getComputedStyle(row).minHeight) || row.offsetHeight;
+      const n = Math.max(1, Math.floor((room + gap) / (min + gap)));
+      if (n === fitRows) return;
+      fitRows = n;
+      list.style.setProperty('--sess-rows', String(n));
+      list.classList.add('fit');
+    };
+    const watch = typeof ResizeObserver === 'function' ? new ResizeObserver(() => { fit(); bareLead(); }) : null;
+    watch?.observe(list);
     const tokens = (n) => n == null ? '—' : n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'k' : String(n);
     const statusText = (s) => s.status === 'busy' ? t('sess.working') : s.status === 'waiting' ? t('sess.waiting') : s.status === 'shell' ? t('sess.shell') : s.status === 'completed' ? t('sess.completed') : s.status === 'failed' ? t('sess.failed') : s.status === 'stopped' ? t('sess.stopped') : s.status === 'unknown' ? tp('unknown') : s.outcome === 'completed' ? t('sess.completed') : s.outcome === 'failed' ? t('sess.failed') : s.outcome === 'aborted' ? t('sess.aborted') : t('sess.idle');
     // The tool each session comes from: one glyph in the list, a glyph and a name in the details panel.
@@ -854,35 +897,75 @@ W.sessions = {
         // the statuses that mean a turn is over count together as finished; unknown gets its own
         // fragment so a list of rows never reads as "no open sessions"
         const done = (counts.completed || 0) + (counts.failed || 0) + (counts.stopped || 0);
-        sum.textContent = [
-          counts.busy + counts.shell ? tpv('{n} working', { n: counts.busy + counts.shell }) : '',
-          counts.waiting ? tpv('{n} waiting', { n: counts.waiting }) : '',
-          counts.idle ? tpv('{n} idle', { n: counts.idle }) : '',
-          done ? tpv('{n} finished', { n: done }) : '',
-          counts.unknown ? tpv('{n} unknown', { n: counts.unknown }) : '',
-        ].filter(Boolean).join(' · ')
-          // rows that are all terminal or unknown are still sessions: the headline
-          // names them instead of contradicting the list with "no open sessions"
-          || (sessions.length ? tpv('{n} sessions', { n: sessions.length }) : t('w.noOpenSessions'));
+        // What needs you comes first. Each count is its own piece: a narrow header shows the pieces that fit, whole, and
+        // drops the rest instead of cutting a word. In the piece that leads, the words give way before the number (which
+        // stands at the end in some languages: "чекають на відповідь: 1"), and when hardly any of them would show they
+        // go altogether (.bare), so the count itself always shows.
+        const counted = [
+          [counts.waiting, '{n} waiting'],
+          [counts.busy + counts.shell, '{n} working'],
+          [counts.idle, '{n} idle'],
+          [done, '{n} finished'],
+          [counts.unknown, '{n} unknown'],
+        ].filter(([n]) => n);
+        // rows that are all terminal or unknown are still sessions: the headline names them instead of contradicting the
+        // list with "no open sessions"; an empty list says so itself, so the header has nothing to add
+        if (!counted.length && sessions.length) counted.push([sessions.length, '{n} sessions']);
+        const text = counted.map(([n, k]) => tpv(k, { n })).join(' · ');
+        if (text !== sumText) {
+          sumText = text;
+          sum.replaceChildren(...counted.map(([n, k], i) => h('span', 'sum-f' + (!i && counts.waiting ? ' hot' : ''),
+            i ? h('span', 'sum-sep', ' · ') : null, ...countSpans(tpv(k, { n: COUNT_MARK }), n))));
+          bareLead();
+        }
         const sorted = [...sessions].sort((a, b) => (S_ORDER[a.status] ?? 9) - (S_ORDER[b.status] ?? 9) || b.since - a.since);
+        // The rows are kept from tick to tick: each second only a row's age changes, and a row rebuilt every second
+        // would drop the keyboard focus and a press held across the tick. A row's other contents are drawn again only
+        // when they change, and the list is put in order again only when the order changes.
+        const seen = new Set();
         const rows = sorted.length ? sorted.map((s) => {
+          const dup = seen.has(s.id); // two rows with one id (never expected) each get their own button
+          seen.add(s.id);
           // a stale row is one the agent itself judged not recent (WorkBuddy's flag, judged on the
           // computer's clock — the phone never compares its own clock to the computer's): it dims
           // and gets the badge, because the dot it shows is only as fresh as the feed. Other tools
           // (Claude, Codex…) send no such flag and never go stale — a since that records the last
           // status change grows on its own while a busy session keeps working.
           const stale = s.tool === 'workbuddy' && s.recent === false;
-          const row = h('button', 'sess ' + s.status + (stale ? ' stale' : ''),
-            h('span', 'st'), h('span', 'tl ' + s.tool, toolIcon(s.tool)),
-            h('span', 'sess-main', h('span', 'nm', titleOf(s)), h('span', 'sess-meta', [folderOf(s), [s.model, s.effort].filter(Boolean).join(' · ') || statusText(s)].filter(Boolean).join(' · '))),
-            h('span', 'ds', shortDur(Date.now() - s.since)),
-            stale ? h('span', 'stale-badge', tp('stale')) : null);
-          row.type = 'button';
-          row.addEventListener('click', () => openDetails(s));
+          // The second line always starts with the status; the folder (under a chat title) and the model follow it and
+          // are what gives way in a narrow row.
+          const detail = [folderOf(s), [s.model, s.effort].filter(Boolean).join(' · ')].filter(Boolean).join(' · ');
+          let row = dup ? null : rowsById.get(s.id);
+          if (!row) {
+            row = h('button', 'sess');
+            row.type = 'button';
+            row.addEventListener('click', () => openDetails(row._s));
+            if (!dup) rowsById.set(s.id, row);
+          }
+          row._s = s; // the details open on the latest frame's session
+          const sig = JSON.stringify([s.status, stale, titleOf(s), detail, statusText(s), s.tool]);
+          if (row._sig !== sig) {
+            row._sig = sig;
+            row.className = 'sess ' + s.status + (stale ? ' stale' : '');
+            row._ds = h('span', 'ds');
+            row.replaceChildren(
+              h('span', 'st'),
+              h('span', 'nm', titleOf(s)),
+              row._ds,
+              h('span', 'sess-meta', h('span', 'ss', statusText(s)), detail ? ' · ' + detail : ''),
+              stale ? h('span', 'stale-badge', tp('stale')) : '',
+              h('span', 'tl ' + s.tool, toolIcon(s.tool)));
+          }
+          const age = shortDur(Date.now() - s.since);
+          if (row._ds.textContent !== age) row._ds.textContent = age;
           return row;
-        }) : [h('div', 'empty', t('w.noAiSessions'))];
-        list.replaceChildren(...rows);
+        }) : [noneEl];
+        for (const id of rowsById.keys()) if (!seen.has(id)) rowsById.delete(id);
+        if (rows.length !== list.children.length || rows.some((r, i) => list.children[i] !== r)) list.replaceChildren(...rows);
+        list.classList.toggle('none', !sorted.length);
+        if (!fitRows) fit();
       },
+      destroy() { watch?.disconnect(); },
     };
   },
 };
