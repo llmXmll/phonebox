@@ -27,7 +27,9 @@
   release carries upstream's app, as before. Android updates an app only with one signed by the same key, so the
   phone's app from upstream is uninstalled once: `setup.sh --replace-app` does it (or setup asks), and when the update
   popup meets the other key it says what to do instead of adb's last line. The agent compares a four-part phone app
-  with the whole release version, and its pairing page links the app of its own release.
+  with the whole release version, its pairing page links the app of its own release (built from source: the app its
+  updater installs), and a phone given the app by Install the phone app after that uninstall no longer keeps the failed
+  update offered.
 - Home Assistant dashboard: an open dashboard no longer loads again every few minutes, nor when the phone turns upright
   or back. With a `.local` address the agent asked Windows for any address of the name, which often answered with its
   IPv6 addresses alone; the IPv4 address to try then came and went, and each change built the panel's pages again. The

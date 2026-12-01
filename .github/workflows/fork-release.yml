@@ -265,8 +265,14 @@ jobs:
           # check what was built: one signer, the key above (not Gradle's debug key), the package and the version
           tools="$ANDROID_HOME/build-tools/$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -printf '%f\n' | sort -V | tail -n1)"
           want="$(keytool -exportcert -keystore "$store" -storetype PKCS12 -storepass:env PHONEBOX_STORE_PASSWORD -alias phonebox 2>/dev/null | sha256sum | cut -d' ' -f1)"
-          signers="$("$tools/apksigner" verify --print-certs "$apk" 2>/dev/null | sed -n 's/^Signer #[0-9]* certificate SHA-256 digest: //p')"
-          if [ "$signers" != "$want" ]; then echo "::error::the app is not signed with PHONE_APP_SIGNING_KEY alone (signers: ${signers:-none})"; exit 1; fi
+          echo "apksigner from $tools"
+          if ! verified="$("$tools/apksigner" verify --verbose --print-certs "$apk" 2>&1)"; then
+            printf '%s\n' "$verified"; echo "::error::apksigner does not verify the built app"; exit 1
+          fi
+          printf '%s\n' "$verified"
+          # every signer certificate apksigner names (per scheme or SDK range, so the same one can appear more than once)
+          signers="$(printf '%s\n' "$verified" | grep -i 'certificate SHA-256 digest' | grep -oiE '[0-9a-f]{64}' | tr 'A-F' 'a-f' | sort -u | paste -sd' ' -)"
+          if [ "$signers" != "$want" ]; then echo "::error::the app is not signed with PHONE_APP_SIGNING_KEY alone (signers: ${signers:-none}; key: $want)"; exit 1; fi
           badging="$("$tools/aapt2" dump badging "$apk" | head -n1)"
           echo "$badging"
           case "$badging" in

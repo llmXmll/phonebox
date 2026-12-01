@@ -152,6 +152,11 @@ public class UpdateReviewTests
             UpdateService.PairingApk("0.10.4", "llmXmll/phonebox"));
         Assert.Equal("https://github.com/ersinkoc/phonebox/releases/download/v0.10.4/PhoneBox-0.10.4.apk",
             UpdateService.PairingApk("0.10.4-dev", "llmXmll/phonebox"));
+        // built from source: the app the updater installs, signed with the same key as its updates
+        const string latest = "https://github.com/llmXmll/phonebox/releases/download/v0.10.5.1/PhoneBox-0.10.5.1.apk";
+        Assert.Equal(latest, UpdateService.PairingApk("0.10.4", "llmXmll/phonebox", latest));
+        Assert.Equal("https://github.com/llmXmll/phonebox/releases/download/v0.10.4.1/PhoneBox-0.10.4.1.apk",
+            UpdateService.PairingApk("0.10.4.1", "llmXmll/phonebox", latest));
     }
 
     [Fact]

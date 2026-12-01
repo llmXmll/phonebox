@@ -43,6 +43,8 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
     // phones whose app update failed for _phoneRetryFor; kept apart from AppVersion, which any phone's request sets
     private volatile string[] _phoneRetry = [];
     private volatile string? _phoneRetryFor;
+    // the error a failed phone update left, so a later install that fixes that phone clears only this one
+    private volatile string? _phoneError;
 
     /// <summary>Android app version reported by the Android client.</summary>
     public static volatile string? AppVersion;
@@ -240,12 +242,12 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                 try
                 {
                     // nothing installed and nothing failed, because no phone here has the app: say so next to the update
-                    if (await UpdatePhoneAsync(ct) is { } note) { failed = true; _error = note; }
+                    if (await UpdatePhoneAsync(ct) is { } note) { failed = true; _error = _phoneError = note; }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     failed = true;
-                    _error = ex.Message;
+                    _error = _phoneError = ex.Message;
                     log.LogWarning("phone update failed: {Msg}", ex.Message);
                 }
             }
@@ -299,6 +301,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
             var apk = await VerifiedDownloadAsync(_latest.Apk, $"PhoneBox-{_latest.Version}.apk", ct);
             var adbExe = AdbReverse.FindAdb(cfg.Get().AdbPath) ?? throw new InvalidOperationException("adb not found");
             var failed = new List<string>();
+            var installed = new List<string>();
             var attempted = false;
             foreach (var serial in targets)
             {
@@ -320,13 +323,18 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                     }
                     var output = await InstallAsync(adbExe, serial, apk, replace: false, user, ct);
                     if (!output.Contains("Success")) failed.Add($"installing on {serial} failed: {InstallFailure(output)}");
-                    else log.LogInformation("phone app {Version} installed on {Serial}", _latest.Version, serial);
+                    else
+                    {
+                        installed.Add(serial);
+                        log.LogInformation("phone app {Version} installed on {Serial}", _latest.Version, serial);
+                    }
                 }
                 catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
                 {
                     failed.Add($"installing on {serial} failed: {ex.Message}");
                 }
             }
+            if (installed.Count > 0) PhoneAppInstalled(installed.ToArray(), _latest.Version);
             return failed.Count > 0 ? string.Join("; ", failed)
                 : attempted ? null : "no connected phone is missing the app";
         }
@@ -336,6 +344,19 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
             _state = "idle";
             _gate.Release();
         }
+    }
+
+    /// <summary>
+    /// A phone whose app update failed (signed with another key, say) and was then given the release's app by Install
+    /// the phone app, after the old one was uninstalled, no longer waits for that update: otherwise the update stayed
+    /// offered, with the advice to uninstall, until the next release.
+    /// </summary>
+    private void PhoneAppInstalled(string[] serials, string version)
+    {
+        AppVersion = version;
+        if (_phoneRetryFor != version || _phoneRetry.Length == 0) return;
+        _phoneRetry = NextPhoneRetry(_phoneRetry, serials, []);
+        if (_phoneRetry.Length == 0 && _error is { } error && error == _phoneError) _error = null;
     }
 
     /// <summary>
@@ -776,15 +797,19 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
 
     /// <summary>
     /// The phone app to download on the pairing page: a fork release (0.10.4.2) has its app in its own release, the one
-    /// this agent came from; any other version gets upstream's app of that version.
+    /// this agent came from. Any other version (built from source, say) gets the app the updater would install, the
+    /// latest release's, so the phone's app is signed with the same key as the updates it will get; before the first
+    /// check finds that release, upstream's app of the agent's version.
     /// </summary>
-    internal static string PairingApk(string agentVersion, string repo)
+    internal static string PairingApk(string agentVersion, string repo, string? latestApk = null)
     {
         var version = agentVersion.Split('-', '+')[0];
-        return version.Split('.').Length >= 4
-            ? $"https://github.com/{repo}/releases/download/v{version}/PhoneBox-{version}.apk"
-            : $"https://github.com/{UpdateConfig.UpstreamRepo}/releases/download/v{version}/PhoneBox-{version}.apk";
+        if (version.Split('.').Length >= 4) return $"https://github.com/{repo}/releases/download/v{version}/PhoneBox-{version}.apk";
+        return latestApk ?? $"https://github.com/{UpdateConfig.UpstreamRepo}/releases/download/v{version}/PhoneBox-{version}.apk";
     }
+
+    /// <summary>The download link of the latest release's phone app, once a check has found it.</summary>
+    public string? LatestApk => _latest?.Apk;
 
     /// <summary>Why adb did not install the app, in words: a phone app signed with another key needs to be uninstalled once.</summary>
     internal static string InstallFailure(string output) =>
