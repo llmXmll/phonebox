@@ -18,6 +18,8 @@ concurrency:
 
 jobs:
   deploy:
+    # upstream's live demo; a fork without GitHub Pages turned on cannot deploy it
+    if: github.repository == 'ersinkoc/phonebox'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

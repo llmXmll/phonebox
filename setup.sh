@@ -14,7 +14,7 @@
 #   --no-autostart      do not start PhoneBox at login
 #   --no-start          install only; do not start the agent
 #   --no-extras         do not offer the optional helpers (playerctl, xprintidle, rsvg-convert, nowplaying-cli ...)
-#   --version <x.y.z>   install this release instead of the latest
+#   --version <x.y.z[.n]> install this release instead of the latest
 #   --dry-run           download and check everything, show what would happen, change nothing
 set -euo pipefail
 
@@ -531,7 +531,8 @@ main() {
   tag="${version:-$(latest_version)}"
   [ -n "$tag" ] || die "could not find the latest release on GitHub. Check the internet connection, or pass --version 0.9.8."
   ver="${tag#v}"
-  printf '%s' "$ver" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+$' || die "unexpected version '$tag'."
+  # x.y.z, or x.y.z.n: this fork's own builds of upstream's x.y.z (fork-release.yml)
+  printf '%s' "$ver" | grep -Eq '^[0-9]+(\.[0-9]+){2,3}$' || die "unexpected version '$tag'."
   base="https://github.com/$repo/releases/download/v$ver"
   ok "PhoneBox $ver ($rid)"
 

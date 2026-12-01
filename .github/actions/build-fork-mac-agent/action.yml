@@ -1,0 +1,93 @@
+name: Build the fork's macOS agent
+description: >
+  For .github/workflows/fork-release.yml: tests, publishes and signs PhoneBoxAgent for Apple silicon (osx-arm64) and
+  zips it as dist/PhoneBoxAgent-<version>-osx-arm64.zip. On an Apple silicon runner that agent itself is smoke tested.
+  On an Intel runner (the fallback when GitHub has no Apple silicon machine free) it cannot run: its signature and
+  architecture are checked, and the same source is published for osx-x64 and smoke tested instead.
+
+inputs:
+  version:
+    description: The release version (0.10.4.1), stamped into the agent.
+    required: true
+  p12-base64:
+    description: The secret MACOS_SIGNING_P12_BASE64; empty signs the agent ad hoc.
+    required: false
+    default: ""
+  p12-password:
+    description: The secret MACOS_SIGNING_P12_PASSWORD.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Unit tests
+      shell: bash
+      run: dotnet test agent/PhoneBox.Agent.Tests --nologo
+
+    # -r osx-arm64 also builds the pasteboard helper (Unix/MacPasteboard.m) for arm64, on an Intel runner too
+    - name: Publish the agent for Apple silicon (self-contained, single file)
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        dotnet publish agent/PhoneBox.Agent -c Release -f net10.0 -r osx-arm64 --self-contained true \
+          -p:PublishSingleFile=true -p:Version="$VERSION" -o out --nologo
+
+    # With the secrets: the same certificate for every release, so macOS keeps the Accessibility permission across
+    # updates. Without them: ad hoc, and macOS asks for the permission again after each update.
+    - name: Sign it (own certificate)
+      if: inputs.p12-base64 != ''
+      uses: ./.github/actions/sign-macos-agent
+      with:
+        binary: out/PhoneBoxAgent
+        p12-base64: ${{ inputs.p12-base64 }}
+        p12-password: ${{ inputs.p12-password }}
+
+    - name: Sign it (ad hoc)
+      if: inputs.p12-base64 == ''
+      shell: bash
+      run: codesign --force --sign - out/PhoneBoxAgent
+
+    - name: Check its signature and architecture
+      shell: bash
+      run: |
+        set -euo pipefail
+        codesign --verify --strict --verbose=2 out/PhoneBoxAgent
+        archs="$(lipo -archs out/PhoneBoxAgent)"
+        [ "$archs" = arm64 ] || { echo "::error::out/PhoneBoxAgent is built for '$archs', not arm64"; exit 1; }
+        helper="$(find agent/PhoneBox.Agent/obj -path '*osx-arm64*' -name libPhoneBoxPasteboard.dylib | head -n1)"
+        [ -n "$helper" ] || { echo "::error::the pasteboard helper (libPhoneBoxPasteboard.dylib) was not built"; exit 1; }
+        archs="$(lipo -archs "$helper")"
+        [ "$archs" = arm64 ] || { echo "::error::$helper is built for '$archs', not arm64"; exit 1; }
+        echo "out/PhoneBoxAgent and its pasteboard helper are arm64, and the signature is valid"
+
+    - name: Smoke-test it
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        if [ "$RUNNER_ARCH" = ARM64 ]; then
+          python3 tools/smoke-agent.py out/PhoneBoxAgent --version "$VERSION"
+        else
+          echo "Intel runner: the arm64 agent cannot run here, so the same source is smoke tested as osx-x64"
+          dotnet publish agent/PhoneBox.Agent -c Release -f net10.0 -r osx-x64 --self-contained true \
+            -p:PublishSingleFile=true -p:Version="$VERSION" -o "$RUNNER_TEMP/out-x64" --nologo
+          codesign --force --sign - "$RUNNER_TEMP/out-x64/PhoneBoxAgent"
+          python3 tools/smoke-agent.py "$RUNNER_TEMP/out-x64/PhoneBoxAgent" --version "$VERSION"
+        fi
+
+    - name: Zip it
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        mkdir -p dist
+        (cd out && zip -q -r -X "../dist/PhoneBoxAgent-$VERSION-osx-arm64.zip" .)
+        ls -l dist

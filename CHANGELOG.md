@@ -13,9 +13,13 @@
   as a pass.
 - Fork releases (llmXmll/phonebox): `fork-release.yml` follows upstream. Each day it merges upstream's newest release
   into main, builds and tests the macOS agent and releases it on the fork as `v<upstream>.<n>`, next to upstream's own
-  phone app (checked against upstream's checksum). `setup.sh` and the updater install these fork releases; an agent
-  installed from an upstream release switches to the fork, and its first review starts at upstream's tag. An agent
-  built from source (`scripts/install-from-fork.sh`) is never replaced by a release.
+  phone app (checked against upstream's checksum). `setup.sh` (which now accepts a four-part version) and the updater
+  install these fork releases; an agent installed from an upstream release switches to the fork, and its first review
+  starts at upstream's tag. An agent built from source (`scripts/install-from-fork.sh`) is never replaced by a
+  release. When GitHub has no Apple silicon Mac free (GitHub gives up on the job after about 15 minutes), the same
+  build runs on an Intel Mac: the arm64 agent's signature and architecture are checked and the same code is smoke
+  tested as osx-x64. A pull request that changes the workflow runs it as a dry run. Upstream's demo website
+  (`pages.yml`) only deploys on upstream.
 - Home Assistant dashboard: an open dashboard no longer loads again every few minutes, nor when the phone turns upright
   or back. With a `.local` address the agent asked Windows for any address of the name, which often answered with its
   IPv6 addresses alone; the IPv4 address to try then came and went, and each change built the panel's pages again. The
