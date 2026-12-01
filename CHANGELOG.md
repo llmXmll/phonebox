@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **Claude dock** template: the Claude desktop app's scheduled tasks (the next one big, with a countdown, then the
+  rest; paused and manual ones dimmed), the Claude usage ring, a focus timer and the AI sessions on one page. The agent
+  reads the tasks from `~/.claude/scheduled-tasks/<name>/SKILL.md` (name and description) and the app's
+  `scheduled-tasks.json` files (cron, enabled, last run), works out each next run from the cron in local time, and
+  puts the list in the push store as `claude.tasks` when it changes, so the page's Custom HTML widget shows it with the
+  panel already on the phone. With Settings › Display › Theme on AMOLED black the board turns pure black and its figures take the
+  accent colour (the theme and accent go along in the push value). Read only: no task is started or changed, and prompts never leave the computer. Also at
+  `GET /api/claude/schedules`.
 - Updates: a **security review by Claude** before an update is offered (on by default, `updates.securityReview`).
   When a new release is found, the code changes between the installed version and the new one (GitHub's compare of
   the two tags) go to Claude (`claude-opus-5-5`) through the Claude Code CLI when it is installed and signed in, or the

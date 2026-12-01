@@ -143,6 +143,7 @@ AddMonitor<SessionLockMonitor>(builder.Services);
 AddMonitor<UpdateService>(builder.Services);
 AddMonitor<PrivacyMonitor>(builder.Services);
 AddMonitor<CalendarMonitor>(builder.Services);
+AddMonitor<ClaudeSchedules>(builder.Services);
 AddMonitor<DockerMonitor>(builder.Services);
 AddMonitor<ObsMonitor>(builder.Services);
 AddMonitor<DiscordMonitor>(builder.Services);
@@ -701,6 +702,8 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true)
 
 // Upcoming calendar events (Agenda widget); the feed URLs stay here.
 app.MapGet("/api/calendar", (CalendarMonitor cal) => Results.Json(cal.Snapshot()));
+// The Claude desktop app's scheduled tasks (Claude tasks widget), read from this computer's disk.
+app.MapGet("/api/claude/schedules", (ClaudeSchedules s) => Results.Json(s.Snapshot()));
 
 // Headlines for the Feeds widget; the feed and article addresses stay here, the phone opens an article by its id.
 app.MapGet("/api/feeds", (FeedMonitor feeds) =>

@@ -51,7 +51,7 @@ output port. Missing integrations display their setup state. See the [setup and 
 
 ## Pages & templates
 
-Every page is a 12 × 6 grid. Start a page from one of the 30 templates (or from scratch) and change anything.
+Every page is a 12 × 6 grid. Start a page from one of the 31 templates (or from scratch) and change anything.
 
 | | |
 |---|---|
@@ -235,6 +235,13 @@ already shows, so a ring set to Grok still asks for Grok quotas after Grok is tu
 **Claude quotas** need the sign-in of the Claude Code command-line tool (run `claude` and sign in). The Claude Desktop
 app keeps its own sign-in to itself, so with only the desktop app the widget shows the plan and says so; its sessions
 still show up in the Sessions widget.
+
+**Claude dock** (template) puts Claude on one page: the Claude desktop app's scheduled tasks (Code › Scheduled),
+the Claude usage ring, a focus timer and the AI sessions. The tasks come from `~/.claude/scheduled-tasks` and the app's
+`scheduled-tasks.json` files on this computer; the agent sends their names, descriptions and next runs to the phone as
+the push value `claude.tasks` (never the prompts) and does not start or change any task. The usage ring needs the
+Claude Code sign-in described above; the sessions list shows Claude Code sessions while they run. With **Settings › Display ›
+Theme** on *AMOLED black*, the tasks board turns pure black and its figures take your **Accent colour** (red, say).
 
 **Grok quotas** need the Grok CLI sign-in (`grok login`). PhoneBox reads the token in `~/.grok/auth.json`
 (`GROK_HOME` overrides that folder) and asks `cli-chat-proxy.grok.com` for the credit window, only while an enabled
