@@ -25,6 +25,13 @@ MIT License, Copyright (c) .NET Foundation and Contributors
 
 --------------------------------------------------------------------------------
 
+Reddit Sans typeface (panel and settings page; android/app/src/main/assets/www/fonts)
+https://github.com/reddit/redditsans
+SIL Open Font License 1.1, Copyright (c) 2020-2023, Reddit, Inc.
+(full text in www/fonts/OFL-RedditSans.txt)
+
+--------------------------------------------------------------------------------
+
 NAudio 3.3.0 (Windows build)
 https://github.com/naudio/NAudio
 MIT License

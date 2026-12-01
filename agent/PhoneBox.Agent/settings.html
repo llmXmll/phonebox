@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PhoneBox Settings</title>
 <link rel="icon" href="/favicon.ico">
+<!-- PhoneBox Sans, the font the panel ships (fonts.css next to it): the settings page reads in the same type -->
+<link rel="stylesheet" href="../panel/fonts.css">
 <style>
 :root {
   --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f8f9fb; --line: #e3e6eb; --text: #14171c; --muted: #6b7280;
@@ -17,7 +19,7 @@
     --accent: #2dd4bf; --accent-ink: #062b26; --shadow: none; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "PhoneBox Sans", Roboto, "Segoe UI", system-ui, sans-serif; }
 button, input, select, textarea { font: inherit; color: inherit; }
 header {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px;
@@ -477,6 +479,56 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 #crumb { color: var(--muted); font-size: 12.5px; margin: 0 0 6px; }
 #crumb[hidden] { display: none; }
 #crumb b { color: var(--text); font-weight: 600; }
+/* type: a little tighter on headings, numbers line up in columns */
+h1, h2, h3, .idx-head .idx-title { letter-spacing: -0.012em; }
+h2 { font-weight: 650; letter-spacing: -0.02em; }
+.idx-count, .st, output, input[type=number] { font-variant-numeric: tabular-nums; }
+/* explanations read as quiet notes under their control, never as body text running the card's full width */
+.card .hint, .card p.hint { font-size: 12.5px; line-height: 1.55; color: var(--muted); max-width: 76ch; }
+.card label.check + .hint { padding-inline-start: 23px; }
+/* Settings index, grouped: each area is a dropdown that names what is inside it, so a reader can tell where a setting
+   lives without opening every group. Height animates through grid rows (0fr to 1fr), which stays smooth without
+   measuring anything. The search reads every label inside a card, not only its title. */
+.idx-filter { margin-bottom: 14px; }
+.idx-filter input { padding: 10px 12px; padding-inline-start: 34px; padding-inline-end: 44px; font-size: 13.5px; border-radius: 12px; }
+.idx-filter .ico { top: 12px; inset-inline-start: 12px; }
+.idx-filter kbd { position: absolute; inset-inline-end: 10px; top: 9px; font: 600 11px/1 ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--muted);
+  border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 6px; padding: 3px 6px; pointer-events: none; }
+.idx-filter input:focus ~ kbd, .idx-filter input:not(:placeholder-shown) ~ kbd { opacity: 0; }
+.idx-group { margin-bottom: 6px; border-radius: 12px; }
+.idx-head { all: unset; box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 2px 8px;
+  width: 100%; padding: 9px 10px; border-radius: 12px; cursor: pointer; transition: background-color .15s ease; }
+.idx-head:hover { background: var(--panel-2); }
+.idx-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.idx-head .idx-title { grid-column: 1; padding: 0; font-size: 13.5px; letter-spacing: 0; text-transform: none; color: var(--text); font-weight: 650; }
+.idx-head .idx-what { grid-column: 1 / 3; grid-row: 2; font-size: 11.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.idx-head .idx-count { grid-column: 2; font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.idx-head .idx-chev { grid-column: 3; grid-row: 1 / 3; width: 16px; height: 16px; color: var(--muted); transition: transform .32s var(--ease); }
+.idx-group.open > .idx-head .idx-chev { transform: rotate(90deg); color: var(--accent); }
+[dir="rtl"] .idx-head .idx-chev { transform: scaleX(-1); }
+[dir="rtl"] .idx-group.open > .idx-head .idx-chev { transform: rotate(90deg); }
+.idx-body { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .34s var(--ease); }
+.idx-group.open > .idx-body { grid-template-rows: 1fr; }
+.idx-rows { min-height: 0; overflow: hidden; border-inline-start: 1px solid var(--line); margin-inline-start: 14px; padding-inline-start: 6px; }
+.idx-group.open .idx-rows { margin-bottom: 6px; }
+.idx-rows > a { opacity: 0; transform: translateY(-4px); transition: opacity .22s ease, transform .3s var(--ease), background-color .12s ease, color .12s ease; }
+.idx-group.open .idx-rows > a { opacity: 1; transform: none; }
+.idx-group a { flex-wrap: wrap; row-gap: 0; }
+.idx-group a .why { flex-basis: 100%; font-size: 11px; color: var(--muted); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.idx-group a .why mark, .idx-group a .nm mark { background: color-mix(in srgb, var(--accent) 28%, transparent); color: inherit; border-radius: 3px; padding: 0 1px; }
+.idx-group a .why[hidden] { display: none; }
+.idx-group a.kb { background: var(--panel-2); color: var(--text); }
+/* the field a search pointed at glows once when its setting opens */
+.pb-found { animation: pb-found 1.8s var(--ease) 1; border-radius: 8px; }
+@keyframes pb-found { 0%, 35% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 55%, transparent); background: color-mix(in srgb, var(--accent) 10%, transparent); } 100% { box-shadow: 0 0 0 3px transparent; background: transparent; } }
+/* the page follows the theme and accent picked for the phone (Look & feel > Display) */
+:root[data-pb-theme] { color-scheme: dark; --shadow: none; }
+:root[data-pb-theme="amoled"] { --bg: #000; --panel: #0b0b0c; --panel-2: #131315; --line: #222226; --text: #f2f2f4; --muted: #8b8b93; }
+:root[data-pb-theme="midnight"] { --bg: #060a17; --panel: #0c1226; --panel-2: #121a33; --line: #1f2a4a; --text: #e8ecf8; --muted: #8d97b8; }
+:root[data-pb-theme="warm"] { --bg: #0e0907; --panel: #17110d; --panel-2: #1f1712; --line: #33261d; --text: #f6ede5; --muted: #a8968a; }
+:root[data-pb-theme="graphite"] { --bg: #16181c; --panel: #1d2025; --panel-2: #24282e; --line: #33373e; --text: #eceef1; --muted: #9399a3; }
+:root[data-pb-theme] header { background: color-mix(in srgb, var(--bg) 82%, transparent); }
+:root[data-pb-theme] .card { border-color: var(--line); }
 .card { padding: 18px 20px; border-radius: 16px; }
 .card h3 { font-size: 16px; margin-bottom: 14px; }
 
@@ -545,7 +597,8 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
   <nav id="nav" aria-label="Settings" data-i18n-aria="s.idx.nav">
     <div class="idx-filter">
       <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input type="search" id="idxFilter" data-i18n-placeholder="s.idx.filter" data-i18n-title="s.idx.filter" placeholder="Filter settings" title="Filter settings">
+      <input type="search" id="idxFilter" data-i18n-placeholder="s.idx.filter" data-i18n-title="s.idx.filter" placeholder="Search settings" title="Search settings" autocomplete="off" spellcheck="false">
+      <kbd aria-hidden="true">/</kbd>
     </div>
     <div id="idxList"></div>
     <p id="idxEmpty" hidden><span data-i18n="s.idx.empty">No setting matches</span><button class="btn sm" id="idxClear" data-i18n="s.idx.clear">Clear</button></p>
@@ -622,7 +675,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 
     <section id="general">
       <h2 data-i18n="s.nav.general">General</h2>
-      <div class="card" data-area="system" id="appearanceSettings"></div>
+      <div class="card" data-area="look" id="appearanceSettings"></div>
       <div class="card" data-area="system" id="controlSettings"></div>
       <p class="lead" data-i18n="s.general.lead">Weather, night mode, display behaviour and the phone connection.</p>
 
@@ -839,7 +892,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p class="hint" style="margin:6px 0 0" data-i18n="s.phoneMic.muteNote">Mute only silences the mic on this computer; while the phone mic is on, the phone keeps recording. Turn it off to stop recording.</p>
       </div>
 
-      <div class="card" data-status="night.enabled" data-area="device">
+      <div class="card" data-status="night.enabled" data-area="look">
         <h3 data-i18n="s.night.title">Night mode</h3>
         <div class="row" style="margin-bottom:12px"><label class="switch"><input type="checkbox" data-bind="night.enabled"><span></span></label> <span data-i18n="s.night.enable">Dim the screen at night and show only the clock</span></div>
         <div class="grid2">
@@ -851,7 +904,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         </div>
       </div>
 
-      <div class="card" data-area="device">
+      <div class="card" data-area="look">
         <h3 data-i18n="s.display.title">Display</h3>
         <div class="row" style="gap:16px;margin-bottom:12px;align-items:flex-end;flex-wrap:wrap">
           <div class="field" style="margin:0"><label data-i18n="lang.label">Language</label>
@@ -916,7 +969,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <span class="hint" data-i18n="s.display.pageBarHint">The page bar shows each page's icon and name; tap one to go there. Always shown, it takes a strip of the screen and the pages get a little smaller.</span>
       </div>
 
-      <div class="card" data-status="display.pixelShift" data-area="device">
+      <div class="card" data-status="display.pixelShift" data-area="look">
         <h3 data-i18n="s.oled.title">OLED burn-in protection</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.oled.lead">For OLED screens that show the same page for hours. The AMOLED black theme and the night screen help too.</p>
         <label class="check"><input type="checkbox" data-bind="display.pixelShift"> <span data-i18n="s.oled.pixelShift">Move the panel by a few pixels every 2 minutes, and the night clock around the screen</span></label>
@@ -924,7 +977,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <span class="hint" data-i18n="s.oled.idleDimHint">A touch brightens it again without pressing anything; so do a page switch, a notification and a permission prompt.</span></div>
       </div>
 
-      <div class="card" data-area="device">
+      <div class="card" data-area="look">
         <h3 data-i18n="s.pageSwitch.title">Page switching</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.pageSwitch.lead">How rules, webhooks and the idle return change the page. Instead of jumping, the phone shows “Claude needs me — switching to AI in 3…” with Stay and Go now, then fades over. It never pulls a page away while you are using the panel, and rules that fire one after another wait their turn instead of bouncing the screen back and forth.</p>
         <div class="grid2">
@@ -940,7 +993,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         </div>
       </div>
 
-      <div class="card" data-area="device">
+      <div class="card" data-area="look">
         <h3 data-i18n="s.kiosk.title">Kiosk</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.kiosk.lead">Keep the phone on the panel. Neither needs root.</p>
         <label class="check"><input type="checkbox" data-bind="display.pin"> <span data-i18n="s.kiosk.pin">Pin the panel: Home and Recents stay on it (Android asks once; hold Back and Overview together to unpin)</span></label>
@@ -971,7 +1024,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
           <span class="hint" id="chargeState"></span></div>
       </div>
 
-      <div class="card" data-status="batteries.corsair" data-area="device" id="deviceBatteriesCard">
+      <div class="card" data-status="batteries.corsair" data-area="data" id="deviceBatteriesCard">
         <h3 data-i18n="s.devBatteries.title">Device batteries</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.devBatteries.corsairHint">Show Corsair wireless headsets, mice and keyboards on the Device batteries widget (off by default). PhoneBox then asks their USB receiver, or the device on its cable, for the battery level and charging state. Nothing is changed on the device, and iCUE keeps working.</p>
         <div class="row"><label class="switch"><input type="checkbox" data-bind="batteries.corsair" aria-labelledby="corsairBatteriesLabel"><span></span></label> <span id="corsairBatteriesLabel" data-i18n="s.devBatteries.corsair">Read Corsair device batteries</span></div>
@@ -1092,7 +1145,7 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         </div>
       </div>
 
-      <div class="card" data-area="system">
+      <div class="card" data-area="device">
         <h3 data-i18n="s.conn.title">Phone connection</h3>
         <div class="grid2">
           <div class="field"><label data-i18n="s.conn.phoneToUse">Phone to use</label><select id="serial"></select><span class="hint" data-i18n="s.conn.phoneToUseHint">If several Android devices are connected, choose which one runs the panel.</span>
@@ -1111,12 +1164,12 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
         <p id="usbProblem" hidden style="margin:10px 0 0;font-size:13px;color:var(--warn)"></p>
         <p id="webviewProblem" hidden style="margin:10px 0 0;font-size:13px;color:var(--warn)"></p>
       </div>
-      <div class="card" data-area="system">
+      <div class="card" data-area="device">
         <h3 data-i18n="s.phones.title">Phones</h3>
         <p class="hint" style="margin:0 0 12px" data-i18n="s.phones.lead">Several phones (or a phone and a tablet) can use this computer at once, over USB or Wi-Fi. Give each one a name and choose the pages it shows; a phone shows all pages until you choose.</p>
         <div id="phoneList"><p class="hint" data-i18n="s.phones.empty">No phone has connected yet.</p></div>
       </div>
-      <div class="card" data-status="lan.enabled" data-area="system">
+      <div class="card" data-status="lan.enabled" data-area="device">
         <h3 data-i18n="s.wifi.title">Wi-Fi &amp; Tailscale</h3>
         <div class="row" style="margin-bottom:8px"><label class="switch"><input type="checkbox" data-bind="lan.enabled"><span></span></label> <span data-i18n="s.wifi.enable">Let the phone connect without the USB cable</span></div>
         <p class="hint" style="margin:0 0 12px" data-i18n-html="s.wifi.lead">Pair a phone by plugging it in once over USB after turning this on (and restarting), or without a cable:
@@ -4802,6 +4855,7 @@ function bindForm() {
       if (p === 'bridge.notifications') renderBridge();
       if (p === 'claude.answerQuestions') renderClaudeAnswers();
       if (p === 'photos.source' || p === 'photos.immichUrl' || p === 'photos.immichKey') renderPhotoSource();
+      if (p === 'display.theme' || p === 'display.accent') applyPageTheme();
       changed();
     };
   });
@@ -4986,6 +5040,7 @@ async function load({ keepView = false } = {}) {
   cfgVersion = res.headers.get('X-Config-Version');
   cfg = await res.json();
   fillDefaults();
+  applyPageTheme();
   // the saved language must be active before the first render: the settings page is built in JavaScript, so a browser
   // in English that has display.language = "vi" would otherwise render every editor in English and never rebuild them
   if (window.PhoneBoxI18n) applyLanguageUi(cfg.display?.language || 'auto');
@@ -5336,12 +5391,41 @@ window.addEventListener('resize', fitLeads);
 // the Pages, Shortcuts and Rules editors, which stay their own sections.
 const AREAS = [
   { id: 'layout', key: 's.area.layout' },
+  { id: 'look', key: 's.area.look' },
+  { id: 'device', key: 's.area.device' },
   { id: 'data', key: 's.area.data' },
   { id: 'connections', key: 's.area.connections' },
-  { id: 'device', key: 's.area.device' },
   { id: 'ai', key: 's.area.ai' },
   { id: 'system', key: 's.area.system' },
 ];
+// Inside an area the most asked for setting comes first (Display before Appearance), the rest keep the page's order.
+const CARD_ORDER = ['display', 'appearance', 'night', 'oled', 'pageSwitch', 'kiosk', 'conn', 'wifi', 'phones', 'battery', 'phoneMic', 'bridge'];
+// Words people search for that a card does not print. Matching only: a hit through one of these names no field.
+const SEARCH_ALIASES = {
+  display: 'theme dark mode black amoled colour color accent wallpaper background language orientation tablet',
+  appearance: 'font text size style look',
+  night: 'dim sleep dark bedtime brightness',
+  oled: 'burn screen saver pixel shift',
+  pageSwitch: 'swipe idle home page timer',
+  kiosk: 'lock fullscreen pin',
+  conn: 'usb adb cable pair connect',
+  wifi: 'network lan wireless remote token tls',
+  phones: 'devices tablet',
+  battery: 'charge charging',
+  updates: 'version upgrade release',
+  approvals: 'claude codex permission allow',
+  quotas: 'claude usage limit codex',
+  ha: 'home assistant smart home',
+};
+const LAYOUT_ALIASES = { pages: 'widgets grid layout page', shortcuts: 'keys buttons deck hotkeys', rules: 'automation trigger when' };
+const IDX_OPEN_KEY = 'phonebox.settings.openAreas';
+let openAreas = null; // the areas the reader opened; null until read from storage
+function readOpenAreas() {
+  if (openAreas) return openAreas;
+  try { openAreas = new Set(JSON.parse(localStorage.getItem(IDX_OPEN_KEY) || 'null') || ['layout']); } catch { openAreas = new Set(['layout']); }
+  return openAreas;
+}
+function saveOpenAreas() { try { localStorage.setItem(IDX_OPEN_KEY, JSON.stringify([...readOpenAreas()])); } catch { /* private mode */ } }
 const LAYOUT_ROWS = ['pages', 'shortcuts', 'rules'];
 // Kept reachable from the index: these are not areas, and their links are what old bookmarks and the tests use.
 const LEGACY_ROWS = ['webhooks', 'general', 'advanced'];
@@ -5396,12 +5480,14 @@ function currentRoute() {
   // empty pane: a stale bookmark and a typed address behave the same as one the page still knows
   const area = AREAS.some((a) => a.id === (parts[1] || 'layout')) ? (parts[1] || 'layout') : 'layout';
   const first = generalCards().find((c) => c.dataset.area === area && here(c));
-  const asked = parts[2] ? generalCards().find((c) => c.dataset.area === area && c.dataset.slug === parts[2] && here(c)) : null;
-  return { legacy: '', area, slug: asked ? parts[2] : (area === 'layout' ? '' : (first?.dataset.slug || '')) };
+  // a setting that moved to another area (Display went from Device to Look & feel) still opens from an old address
+  const asked = parts[2] ? generalCards().find((c) => c.dataset.slug === parts[2] && here(c)) : null;
+  if (asked) return { legacy: '', area: asked.dataset.area, slug: parts[2] };
+  return { legacy: '', area, slug: area === 'layout' ? '' : (first?.dataset.slug || '') };
 }
 
 function indexRow(href, slug, title) {
-  const a = h('a', { href }, h('span', { class: 'nm' }, title), h('span', { class: 'st' }));
+  const a = h('a', { href }, h('span', { class: 'nm' }, title), h('span', { class: 'st' }), h('span', { class: 'why', hidden: true }));
   if (slug) a.dataset.slug = slug; else a.dataset.section = href.slice(1);
   return a;
 }
@@ -5416,15 +5502,23 @@ function buildIndex({ keepView = false } = {}) {
   const navTop = nav ? nav.scrollTop : 0;
   for (const card of generalCards()) card.dataset.slug = slugOf(card);
   host.textContent = '';
+  const rank = (c) => { const i = CARD_ORDER.indexOf(c.dataset.slug); return i < 0 ? CARD_ORDER.length : i; };
   for (const area of AREAS) {
-    const group = h('div', { class: 'idx-group' }, h('span', { class: 'idx-title' }, t(area.key)));
+    const rows = h('div', { class: 'idx-rows', id: 'idxRows-' + area.id, role: 'group' });
+    const head = h('button', { type: 'button', class: 'idx-head', 'aria-controls': rows.id, 'aria-expanded': 'false' },
+      h('span', { class: 'idx-title' }, t(area.key)),
+      h('span', { class: 'idx-count' }),
+      h('span', { class: 'idx-what' }));
+    head.insertAdjacentHTML('beforeend', '<svg class="idx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>');
+    head.addEventListener('click', () => toggleArea(area.id));
+    const group = h('div', { class: 'idx-group' }, head, h('div', { class: 'idx-body' }, rows));
     group.dataset.area = area.id;
     if (area.id === 'layout') {
-      for (const id of LAYOUT_ROWS) group.append(indexRow('#' + id, '', t('s.nav.' + id)));
+      for (const id of LAYOUT_ROWS) rows.append(indexRow('#' + id, '', t('s.nav.' + id)));
     } else {
-      for (const card of generalCards().filter((c) => c.dataset.area === area.id)) {
-        group.append(indexRow('#s/' + area.id + '/' + card.dataset.slug, card.dataset.slug, cardTitle(card)));
-      }
+      const cards = generalCards().filter((c) => c.dataset.area === area.id);
+      cards.sort((a, b) => rank(a) - rank(b) || cards.indexOf(a) - cards.indexOf(b));
+      for (const card of cards) rows.append(indexRow('#s/' + area.id + '/' + card.dataset.slug, card.dataset.slug, cardTitle(card)));
     }
     host.append(group);
   }
@@ -5453,6 +5547,8 @@ function applyFocus(route, keepFocus) {
     : []));
   // keyboard and screen readers land on the setting the address names, not back at the top of the page
   if (card && !keepFocus) { card.tabIndex = -1; card.focus({ preventScroll: true }); }
+  if (route) revealArea(route.area);
+  if (card && !keepFocus) flashFound(card);
 }
 
 function markIndex({ reveal = true } = {}) {
@@ -5480,32 +5576,181 @@ function revealIndexRow(row) {
   else if (bottom + pad > nav.scrollTop + nav.clientHeight) nav.scrollTop = bottom + pad - nav.clientHeight;
 }
 
+// Words are compared without case, accents or British/American spelling, so "color" finds "Accent colour".
+function normText(text) {
+  return String(text || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/colour/g, 'color').replace(/\s+/g, ' ').trim();
+}
+// What a card offers to the search: its title, then every label, hint, choice and small heading inside it.
+// "wifi" finds "Wi-Fi" and "burnin" finds "burn-in": a second look ignores spaces and punctuation
+function hasWord(text, needle) {
+  const hay = normText(text);
+  if (hay.includes(needle)) return true;
+  const squash = (x) => x.replace(/[^\p{L}\p{N}]+/gu, '');
+  const n = squash(needle);
+  return n.length > 1 && squash(hay).includes(n);
+}
+function cardFields(card) {
+  const out = [];
+  const seen = new Set();
+  // printed words only: what is typed into a field (a token, a password, an address) is never searched
+  card.querySelectorAll('h3, h4, label, .opt-section, legend, option, .check, .hint, p, button, summary').forEach((el) => {
+    const text = (el.textContent || '').replace(/\s+/g, ' ').trim();
+    if (!text || text.length > 400 || seen.has(text)) return;
+    seen.add(text);
+    out.push({ text, el: el.tagName === 'OPTION' ? (el.closest('select') || el) : el });
+  });
+  return out;
+}
+function markText(text, needle) {
+  const flat = text.replace(/\s+/g, ' ').trim();
+  const low = flat.toLowerCase();
+  // find the hit in the text as printed: "color" may be printed "colour"
+  let at = -1, len = needle.length;
+  for (const v of [needle, needle.replace(/color/g, 'colour')]) { at = low.indexOf(v); if (at >= 0) { len = v.length; break; } }
+  if (at < 0) return [document.createTextNode(flat.length > 70 ? flat.slice(0, 70) + '…' : flat)];
+  const start = Math.max(0, at - 24);
+  const pre = (start > 0 ? '…' : '') + flat.slice(start, at);
+  const tail = flat.slice(at + len, at + len + 40) + (at + len + 40 < flat.length ? '…' : '');
+  return [document.createTextNode(pre), h('mark', {}, flat.slice(at, at + len)), document.createTextNode(tail)];
+}
+let foundField = null; // the field the last search hit pointed at, flashed when its setting opens
 function filterIndex(query) {
-  const needle = (query || '').trim().toLowerCase();
+  const needle = normText(query);
+  readOpenAreas();
   let shown = 0;
   document.querySelectorAll('#idxList .idx-group, #idxList .idx-rest').forEach((group) => {
     let visible = 0;
     group.querySelectorAll('a').forEach((a) => {
-      // a row the page keeps off this system matches nothing, whatever it says
-      const hit = !a.classList.contains('idx-off') && (!needle || (a.textContent || '').toLowerCase().includes(needle));
+      const why = a.querySelector('.why');
+      const name = a.querySelector('.nm');
+      const card = a.dataset.slug ? cardBySlug(a.dataset.slug) : null;
+      let hit = !a.classList.contains('idx-off');
+      let field = null;
+      if (hit && needle) {
+        const title = name?.textContent || '';
+        const section = a.dataset.section;
+        const aliases = normText((card ? SEARCH_ALIASES[a.dataset.slug] : LAYOUT_ALIASES[section]) || '');
+        const areaName = group.querySelector('.idx-title')?.textContent || '';
+        if (hasWord(title, needle) || hasWord(areaName, needle) || hasWord(a.querySelector('.st')?.textContent, needle)) hit = true;
+        else if (card && (field = cardFields(card).find((f) => hasWord(f.text, needle)))) hit = true;
+        else if (section && !LAYOUT_ROWS.includes(section) && hasWord($(section)?.textContent, needle)) hit = true;
+        else {
+          // every word typed has to name one of the card's search words ("dark mode", "usb")
+          const words = aliases.split(' ').filter(Boolean);
+          hit = words.length > 0 && needle.split(' ').every((n) => words.some((w) => w.startsWith(n) || (n.startsWith(w) && n.length - w.length < 3)));
+        }
+      }
       a.hidden = !hit;
+      a._found = field ? field.el : null;
+      if (why) {
+        why.hidden = !field;
+        why.replaceChildren(...(field ? markText(field.text, needle) : []));
+      }
       if (hit) visible++;
     });
     group.hidden = visible === 0;
     shown += visible;
+    if (group.classList.contains('idx-group')) {
+      const count = group.querySelector('.idx-count');
+      const what = group.querySelector('.idx-what');
+      const rows = [...group.querySelectorAll('a')].filter((a) => !a.classList.contains('idx-off'));
+      if (count) count.textContent = needle ? String(visible) : String(rows.length);
+      // the line under a group's name says what is inside it, in the reader's language, from the rows themselves
+      if (what) what.textContent = rows.slice(0, 4).map((a) => a.querySelector('.nm')?.textContent || '').join(' · ') + (rows.length > 4 ? ' …' : '');
+      setGroupOpen(group, needle ? visible > 0 : openAreas.has(group.dataset.area));
+    }
   });
+  document.querySelectorAll('#idxList a.kb').forEach((a) => a.classList.remove('kb'));
+  if (needle) visibleRows()[0]?.classList.add('kb');
   const empty = $('idxEmpty');
   if (empty) empty.hidden = shown > 0 || !needle;
+}
+function setGroupOpen(group, open) {
+  group.classList.toggle('open', open);
+  const head = group.querySelector('.idx-head');
+  if (head) head.setAttribute('aria-expanded', String(open));
+  const rows = group.querySelector('.idx-rows');
+  // closed rows leave the tab order, so the keyboard walks the group names and not hidden links
+  if (rows) rows.inert = !open;
+}
+function toggleArea(id) {
+  readOpenAreas();
+  const group = document.querySelector(`#idxList .idx-group[data-area="${id}"]`);
+  const open = !group?.classList.contains('open');
+  if (open) openAreas.add(id); else openAreas.delete(id);
+  saveOpenAreas();
+  if (group) setGroupOpen(group, open);
+}
+// the area holding the open setting is always open, so the list always shows where you are
+function revealArea(id) {
+  readOpenAreas();
+  if (!id || openAreas.has(id)) return;
+  openAreas.add(id);
+  saveOpenAreas();
+  const group = document.querySelector(`#idxList .idx-group[data-area="${id}"]`);
+  if (group && !($('idxFilter')?.value || '').trim()) setGroupOpen(group, true);
+}
+function visibleRows() { return [...document.querySelectorAll('#idxList a')].filter((a) => !a.hidden && !a.closest('[hidden]') && !a.classList.contains('idx-off')); }
+function openRow(a) {
+  if (!a) return;
+  foundField = a._found || null;
+  if (a.getAttribute('href') === location.hash) route(); else location.hash = a.getAttribute('href');
+}
+function flashFound(card) {
+  const el = foundField;
+  foundField = null;
+  if (!el || !card || !card.contains(el)) return;
+  const target = el.closest('.field') || el.closest('.check, label, .row') || el; // the whole field, not only its label
+  requestAnimationFrame(() => {
+    target.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    target.classList.remove('pb-found'); void target.offsetWidth; target.classList.add('pb-found');
+    setTimeout(() => target.classList.remove('pb-found'), 1900);
+  });
 }
 
 function bindIndex() {
   const input = $('idxFilter');
   if (input) {
     input.addEventListener('input', () => filterIndex(input.value));
-    input.addEventListener('keydown', (e) => { if (e.key === 'Escape') { input.value = ''; filterIndex(''); } });
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { input.value = ''; filterIndex(''); return; }
+      const rows = visibleRows();
+      const at = rows.findIndex((a) => a.classList.contains('kb'));
+      if (e.key === 'Enter') { e.preventDefault(); openRow(rows[at < 0 ? 0 : at]); return; }
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const next = rows[Math.min(rows.length - 1, Math.max(0, at + (e.key === 'ArrowDown' ? 1 : -1)))];
+        rows.forEach((a) => a.classList.toggle('kb', a === next));
+        if (next) revealIndexRow(next);
+      }
+    });
   }
+  // a click on a search hit remembers which field it matched, so that field lights up when the setting opens
+  $('idxList')?.addEventListener('click', (e) => { const a = e.target.closest('a'); if (a) foundField = a._found || null; });
+  // "/" or Cmd/Ctrl+K jumps to the search from anywhere on the page
+  document.addEventListener('keydown', (e) => {
+    if (!input) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName || '') || document.activeElement?.isContentEditable;
+    if ((e.key === '/' && !typing && !e.metaKey && !e.ctrlKey) || ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k')) {
+      e.preventDefault(); input.focus(); input.select();
+    }
+  });
   const clear = $('idxClear');
   if (clear) clear.addEventListener('click', () => { if (input) { input.value = ''; input.focus(); } filterIndex(''); });
+}
+
+// The settings page wears the theme and accent picked for the phone, so a black and red panel gets a black and red
+// settings page. "Default" keeps the light or dark look of the computer and only takes the accent.
+function applyPageTheme() {
+  const root = document.documentElement;
+  const theme = cfg?.display?.theme;
+  if (theme && theme !== 'default') root.dataset.pbTheme = theme; else delete root.dataset.pbTheme;
+  const accent = /^#[0-9a-f]{6}$/i.test(cfg?.display?.accent || '') ? cfg.display.accent : '';
+  if (!accent) { root.style.removeProperty('--accent'); root.style.removeProperty('--accent-ink'); return; }
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(accent.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+  const lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  root.style.setProperty('--accent', accent);
+  root.style.setProperty('--accent-ink', lum > 0.4 ? '#0b0b0c' : '#ffffff');
 }
 
 // A save or a language change draws the same setting again, and the reader keeps the place and the field they were in:

@@ -10,6 +10,10 @@
   panel already on the phone. With Settings › Display › Theme on AMOLED black the board turns pure black and its figures take the
   accent colour (the theme and accent go along in the push value). Read only: no task is started or changed, and prompts never leave the computer. Also at
   `GET /api/claude/schedules`.
+- Panel: a new typeface, **Reddit Sans** (SIL Open Font License), bundled in the app so it looks the same on every
+  phone: a calm grotesque with round dots and clear figures that keep their width as they tick. Latin, Latin Extended
+  and Vietnamese; other scripts keep the system font. It is registered as `PhoneBox Sans` in `/panel/fonts.css`, which
+  the settings page shares, so a later change of typeface touches only that file.
 - Updates: a **security review by Claude** before an update is offered (on by default, `updates.securityReview`).
   When a new release is found, the code changes between the installed version and the new one (GitHub's compare of
   the two tags) go to Claude (`claude-opus-5-5`) through the Claude Code CLI when it is installed and signed in, or the
