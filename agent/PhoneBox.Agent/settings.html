@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>PhoneBox Settings</title>
 <link rel="icon" href="/favicon.ico">
+<!-- Geist, the font the panel ships (fonts.css next to it): the settings page reads in the same type -->
+<link rel="stylesheet" href="../panel/fonts.css">
 <style>
 :root {
   --bg: #f4f5f7; --panel: #ffffff; --panel-2: #f8f9fb; --line: #e3e6eb; --text: #14171c; --muted: #6b7280;
@@ -17,7 +19,7 @@
     --accent: #2dd4bf; --accent-ink: #062b26; --shadow: none; color-scheme: dark; }
 }
 * { box-sizing: border-box; }
-body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Segoe UI", system-ui, sans-serif; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 "Geist", "Segoe UI", system-ui, sans-serif; font-feature-settings: "ss01", "cv11"; }
 button, input, select, textarea { font: inherit; color: inherit; }
 header {
   position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px;
@@ -477,6 +479,13 @@ body.solo #general > h2, body.solo #general > .lead { display: none; }
 #crumb { color: var(--muted); font-size: 12.5px; margin: 0 0 6px; }
 #crumb[hidden] { display: none; }
 #crumb b { color: var(--text); font-weight: 600; }
+/* type: a little tighter on headings, numbers line up in columns */
+h1, h2, h3, .idx-head .idx-title { letter-spacing: -0.012em; }
+h2 { font-weight: 650; letter-spacing: -0.02em; }
+.idx-count, .st, output, input[type=number] { font-variant-numeric: tabular-nums; }
+/* explanations read as quiet notes under their control, never as body text running the card's full width */
+.card .hint, .card p.hint { font-size: 12.5px; line-height: 1.55; color: var(--muted); max-width: 76ch; }
+.card label.check + .hint { padding-inline-start: 23px; }
 /* Settings index, grouped: each area is a dropdown that names what is inside it, so a reader can tell where a setting
    lives without opening every group. Height animates through grid rows (0fr to 1fr), which stays smooth without
    measuring anything. The search reads every label inside a card, not only its title. */
