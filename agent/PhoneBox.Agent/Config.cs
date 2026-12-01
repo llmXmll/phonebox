@@ -382,7 +382,15 @@ public sealed class UpdateConfig
 {
     /// <summary>Install new GitHub releases automatically (phone app over USB, agent in place).</summary>
     public bool Auto { get; set; } = true;
-    public string Repo { get; set; } = "ersinkoc/phonebox";
+    /// <summary>
+    /// Where updates come from: this fork's releases, which its fork-release workflow builds from each upstream release
+    /// (with this fork's changes kept) after merging it.
+    /// </summary>
+    public string Repo { get; set; } = ForkRepo;
+    /// <summary>The project this fork follows; its tags are the starting point of a review when this fork has none yet.</summary>
+    public string Upstream { get; set; } = UpstreamRepo;
+    public const string ForkRepo = "llmXmll/phonebox";
+    public const string UpstreamRepo = "ersinkoc/phonebox";
     /// <summary>
     /// Before an update is offered, Claude reviews its code changes for security (the Claude Code CLI, or the Claude API
     /// with ANTHROPIC_API_KEY). Nothing then installs by itself, Auto included: the settings page shows the results and
@@ -1119,7 +1127,9 @@ public sealed partial class ConfigStore(string path)
         c.LlamaSwap.RefreshSeconds = Math.Clamp(c.LlamaSwap.RefreshSeconds, 10, 3600);
         c.OpenCode.TimeoutSec = Math.Clamp(c.OpenCode.TimeoutSec, 10, 3600);
         c.OpenCode.AlwaysCountdownSec = Math.Clamp(c.OpenCode.AlwaysCountdownSec, 0, 60);
-        if (string.IsNullOrWhiteSpace(c.Updates.Repo)) c.Updates.Repo = "ersinkoc/phonebox";
+        // a settings file from an upstream install names upstream: this fork's builds update from the fork
+        if (string.IsNullOrWhiteSpace(c.Updates.Repo) || c.Updates.Repo == UpdateConfig.UpstreamRepo) c.Updates.Repo = UpdateConfig.ForkRepo;
+        if (string.IsNullOrWhiteSpace(c.Updates.Upstream)) c.Updates.Upstream = UpdateConfig.UpstreamRepo;
         c.Lan.Port = Math.Clamp(c.Lan.Port, 1024, 65535);
         if (string.IsNullOrWhiteSpace(c.Lan.Token)) c.Lan.Token = NewToken();
         if (string.IsNullOrWhiteSpace(c.Lan.WebhookToken)) c.Lan.WebhookToken = NewToken();

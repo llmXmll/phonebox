@@ -60,6 +60,17 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
 
     public static bool RunningInBundle => OperatingSystem.IsMacOS() && BundleDir(AppContext.BaseDirectory) is not null;
 
+    /// <summary>
+    /// Built from source by scripts/install.sh (framework-dependent, so not the single-file release build), for example
+    /// from a fork with changes of its own. With the security review on, the release from <see cref="UpdateConfig.Repo"/>
+    /// never replaces it: that would remove those changes. The review still runs and the phone app still updates.
+    /// </summary>
+    public static bool SourceBuild => RunningInstalled && !SingleFile;
+
+    /// <summary>The message for an agent update a source build does not take.</summary>
+    internal const string SourceBuildNote = "This agent was built from source (your fork), so it is not replaced by the release. "
+        + "To update it: on GitHub, Sync fork; then in your clone run git pull and ./scripts/install.sh --autostart.";
+
     /// <summary>The agent can replace itself: from the install folder (setup, zip) or as PhoneBox.app (disk image).</summary>
     public static bool CanUpdateAgent => RunningInstalled || RunningInBundle;
 
@@ -97,7 +108,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         return new UpdateStatus(AppPaths.Version, appVersion, latest, _latest?.Url,
             latest is not null && Newer(latest, AppPaths.Version) && (RunningInBundle ? _latest!.AgentDmg : _latest!.AgentZip) is not null,
             includeAndroid && latest is not null && _latest!.Apk is not null
-                && (appVersion is not null && Newer(latest, appVersion) || PhoneRetryPending),
+                && (appVersion is not null && Newer(AppBase(latest), appVersion) || PhoneRetryPending),
             _lastCheck, _state, _error, cfg.Get().Updates.SecurityReview && _review is { } r && r.To == latest ? r : null);
     }
 
@@ -130,7 +141,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                 DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
             _reviewRun = Task.Run(async () =>
             {
-                var review = await Reviewer.RunAsync(repo, from, latest.Version, notes, life.ApplicationStopping);
+                var review = await Reviewer.RunAsync(repo, from, latest.Version, notes, life.ApplicationStopping, cfg.Get().Updates.Upstream);
                 _review = review;
                 await NotifyAsync(review);
             });
@@ -247,7 +258,9 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
                     + (adb.UsbProblem ?? "Connect the phone over USB with USB debugging on, then try again.");
                 log.LogWarning("{Msg}", _error);
             }
-            if (s.AgentUpdate && CanUpdateAgent && !(automatic && RunningInBundle && _bundleFailedVersion is { } failed1 && failed1 == _latest?.Version))
+            var keepSource = SourceBuild && cfg.Get().Updates.SecurityReview;
+            if (s.AgentUpdate && keepSource && !automatic && !s.AppUpdate) { failed = true; _error = SourceBuildNote; }
+            if (s.AgentUpdate && CanUpdateAgent && !keepSource && !(automatic && RunningInBundle && _bundleFailedVersion is { } failed1 && failed1 == _latest?.Version))
             {
                 attempted = true;
                 if (RunningInBundle) await UpdateBundleAsync(ct);
@@ -335,7 +348,7 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         _state = "updating phone app";
         // decided before the download: a phone that already has the new app can report it while the APK downloads,
         // and must not turn this into a retry that skips the phones that never got it
-        var appCurrent = AppVersion is not null && !Newer(_latest!.Version, AppVersion);
+        var appCurrent = AppVersion is not null && !Newer(AppBase(_latest!.Version), AppVersion);
         var apk = await VerifiedDownloadAsync(_latest!.Apk!, $"PhoneBox-{_latest.Version}.apk", ct);
         var adbExe = AdbReverse.FindAdb(cfg.Get().AdbPath) ?? throw new InvalidOperationException("adb not found");
         var connected = adb.Devices.Split(", ", StringSplitOptions.RemoveEmptyEntries);
@@ -744,6 +757,12 @@ public sealed class UpdateService(ConfigStore cfg, AdbReverse adb, IHostApplicat
         foreach (var name in FrameworkDependentFiles)
             try { File.Delete(Path.Combine(dir, name)); } catch { } // missing files are fine; File.Delete ignores them
     }
+
+    /// <summary>
+    /// The phone app's version in a release: a fork build is the upstream version plus a build number (0.10.4.2), and
+    /// carries upstream's own app of that version (0.10.4), so the phone compares with the first three parts.
+    /// </summary>
+    internal static string AppBase(string version) => string.Join('.', version.Split('.').Take(3));
 
     private static bool Newer(string candidate, string current) =>
         Version.TryParse(candidate, out var a) && Version.TryParse(current.Split('-')[0], out var b) && a > b;

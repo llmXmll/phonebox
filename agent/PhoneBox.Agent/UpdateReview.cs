@@ -51,12 +51,12 @@ public sealed class UpdateReviewer(Func<string, CancellationToken, Task<string>>
     private static string Safe(string v) => Regex.Replace(v, "[^0-9A-Za-z.]", "_");
 
     /// <summary>Runs the review; never throws (except for cancellation). A failed review is not cached, so it runs again.</summary>
-    public async Task<UpdateReview> RunAsync(string repo, string from, string to, string? notes, CancellationToken ct)
+    public async Task<UpdateReview> RunAsync(string repo, string from, string to, string? notes, CancellationToken ct, string? upstream = null)
     {
         var features = Features(notes);
         try
         {
-            var files = await CompareAsync(repo, from, to, ct);
+            var files = await CompareAsync(repo, from, to, upstream, ct);
             var flags = StaticScan(files);
             var diff = BuildDiff(files);
             var prompt = Prompt(repo, from, to, notes, flags);
@@ -83,10 +83,17 @@ public sealed class UpdateReviewer(Func<string, CancellationToken, Task<string>>
 
     internal sealed record ChangedFile(string Name, string Status, int Additions, int Deletions, string? Patch);
 
-    private async Task<List<ChangedFile>> CompareAsync(string repo, string from, string to, CancellationToken ct)
+    /// <summary>
+    /// GitHub's compare of the two tags. An agent installed from an upstream release has no tag of its version in the
+    /// fork, so then the compare starts at upstream's tag (GitHub compares across a fork network: owner:tag).
+    /// </summary>
+    private async Task<List<ChangedFile>> CompareAsync(string repo, string from, string to, string? upstream, CancellationToken ct)
     {
-        var json = await getGitHub($"https://api.github.com/repos/{repo}/compare/v{from}...v{to}", ct);
-        return ParseCompare(json);
+        try { return ParseCompare(await getGitHub($"https://api.github.com/repos/{repo}/compare/v{from}...v{to}", ct)); }
+        catch (HttpRequestException) when (upstream is not null && upstream != repo && upstream.Split('/')[0] is { Length: > 0 } owner)
+        {
+            return ParseCompare(await getGitHub($"https://api.github.com/repos/{repo}/compare/{owner}:v{from}...v{to}", ct));
+        }
     }
 
     internal static List<ChangedFile> ParseCompare(string json)

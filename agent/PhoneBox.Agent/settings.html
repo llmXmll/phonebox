@@ -4963,7 +4963,7 @@ function fillDefaults() {
   cfg.libreHardwareMonitorPort ??= 8085;
   cfg.nvidiaSmi ??= true;
   cfg.batteries ??= { corsair: false };
-  cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: true, repo: 'ersinkoc/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, replyOnStop: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
+  cfg.pages = fitPages(cfg.pages); cfg.shortcuts ??= []; cfg.rules ??= []; cfg.display ??= {}; cfg.display.wallpaper ??= { dim: 45, blur: 0 }; cfg.night = { enabled: true, start: '00:30', end: '07:30', brightness: 0.02, ...cfg.night }; cfg.weather ??= {}; cfg.weather.unit ??= 'celsius'; cfg.weather.model ??= ''; cfg.photos ??= { source: 'folder', folder: '', subfolders: true, immichUrl: '', immichKey: '', immichAlbum: '', immichAlbumName: '' }; cfg.lan ??= { enabled: false, port: 8766 }; cfg.updates ??= { auto: true, repo: 'llmXmll/phonebox' }; cfg.claude ??= { phoneApprovals: true, timeoutSec: 90, onlyWhenAway: false, shareSessionTitles: false, shareConversation: false, replyOnStop: false, watchWsl: false }; cfg.claude.extraCredentialDirs ??= []; cfg.opencode ??= { phoneApprovals: false, timeoutSec: 90, onlyWhenAway: false, alwaysCountdownSec: 10, watchWsl: false, shareSessionTitles: false, sessions: false };
   cfg.codexBar ??= { providers: ['claude', 'codex', 'antigravity', 'grok'], rotate: true, pageSize: 2, rotateInterval: 8 };
   for (const [k, v] of Object.entries({ language: 'auto', hour12: false, idleReturnSec: 90, switchCountdownSec: 3, touchGraceSec: 20, minDwellSec: 15, holdMaxMin: 30, keepAwake: true, openOnConnect: true,
     showSeconds: true, weekStart: 'monday', vibrate: true, finishToast: true, finishSound: false, approvalSound: false, finishSoundVolume: 70, volumeKeys: true, artTint: true, nightWhenUnreachable: false, unreachableNightDelayMin: 5, proximityWake: true, orientation: 'landscape', tabletRows: false, theme: 'default', accent: '#2dd4bf' })) cfg.display[k] ??= v;
@@ -5061,7 +5061,7 @@ $('openPhone').onclick = async () => {
 $('cityBtn').onclick = searchCity;
 function renderUpdate(u) {
   const s = u.status;
-  $('updRepo').textContent = cfg.updates?.repo || 'ersinkoc/phonebox';
+  $('updRepo').textContent = cfg.updates?.repo || 'llmXmll/phonebox';
   const line = (k, v) => [h('dt', {}, k), h('dd', {}, v)];
   $('updInfo').replaceChildren(
     ...line(t('s.adv.agent'), s.agentVersion + (s.agentUpdate ? ` → ${s.latest}` : ' ' + t('s.adv.upToDate')) + (u.installed ? '' : ' · ' + t('s.adv.notInstalledCopy'))),
@@ -5133,8 +5133,10 @@ function openUpdatePopup() {
   const features = r.features || [];
   const risky = r.state === 'done' && r.verdict === 'risk';
   const unchecked = r.state !== 'done';
-  const install = h('button', { class: 'btn primary', id: 'updPopupInstall' },
-    risky ? tc('Install anyway') : unchecked && r.state === 'running' ? tc('Install without waiting') : tc('Update now'));
+  // an agent built from source (a fork) is not replaced by the release: say how to update it instead
+  const sourceAgent = !!(u.sourceBuild && s.agentUpdate);
+  const install = h('button', { class: 'btn primary', id: 'updPopupInstall', hidden: sourceAgent && !s.appUpdate },
+    sourceAgent ? tc('Update the phone app') : risky ? tc('Install anyway') : unchecked && r.state === 'running' ? tc('Install without waiting') : tc('Update now'));
   if (risky) { install.className = 'btn danger'; }
   let armed = !risky;
   install.onclick = () => {
@@ -5154,6 +5156,9 @@ function openUpdatePopup() {
     findings.length ? section(tc('Security findings'), h('ul', { style: { paddingLeft: '18px', margin: 0 } }, ...findings)) : null,
     (r.flags || []).length ? h('details', { style: { marginTop: '10px' } }, h('summary', {}, tcv('Automatic scan: {n} items for the review', { n: r.flags.length })),
       h('ul', { style: { paddingLeft: '18px' } }, ...r.flags.map((f) => h('li', {}, f)))) : null,
+    sourceAgent ? section(tc('How to update your own build'), h('p', { style: { margin: 0 } },
+      tc('This agent was built from your fork, so the release does not replace it. On GitHub, click Sync fork; then in your clone run:')),
+      h('pre', { style: { margin: '6px 0 0', whiteSpace: 'pre-wrap' } }, 'git pull && ./scripts/install.sh --autostart')) : null,
     features.length ? section(tc('New in this update'), h('ul', { style: { paddingLeft: '18px', margin: 0 } }, ...features.map((f) => h('li', {}, f)))) : null,
     r.via ? h('p', { class: 'hint', style: { marginTop: '12px' } }, tcv('Checked with {via}', { via: r.via })) : null,
     h('div', { class: 'row', style: { marginTop: '14px', gap: '8px', flexWrap: 'wrap' } },

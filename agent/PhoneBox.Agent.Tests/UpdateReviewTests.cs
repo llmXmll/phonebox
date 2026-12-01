@@ -115,4 +115,51 @@ public class UpdateReviewTests
         }
         finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
     }
+
+    [Fact]
+    public void A_fork_build_compares_the_phone_app_with_its_upstream_version()
+    {
+        Assert.Equal("0.10.4", UpdateService.AppBase("0.10.4.2"));
+        Assert.Equal("0.10.4", UpdateService.AppBase("0.10.4"));
+    }
+
+    [Fact]
+    public void A_settings_file_from_an_upstream_install_updates_from_the_fork()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "pb-cfg-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            var path = Path.Combine(dir, "config.json");
+            File.WriteAllText(path, """{"updates":{"auto":true,"repo":"ersinkoc/phonebox"}}""");
+            var c = new ConfigStore(path).Get();
+            Assert.Equal(UpdateConfig.ForkRepo, c.Updates.Repo);
+            Assert.Equal(UpdateConfig.UpstreamRepo, c.Updates.Upstream);
+            Assert.True(c.Updates.SecurityReview);
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    [Fact]
+    public async Task Without_a_fork_tag_of_the_installed_version_the_compare_starts_at_upstream_s_tag()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "pb-review-" + Guid.NewGuid().ToString("N"));
+        try
+        {
+            var asked = new List<string>();
+            var reviewer = new UpdateReviewer((url, _) =>
+            {
+                asked.Add(url);
+                return url.Contains("...v0.10.4.1") && !url.Contains("ersinkoc:")
+                    ? throw new HttpRequestException("404") : Task.FromResult("""{"files":[]}""");
+            }, NullLogger.Instance, dir)
+            {
+                AskClaude = (_, _, _) => Task.FromResult(("{\"verdict\":\"ok\",\"summary\":\"s\",\"findings\":[],\"features\":[]}", "test")),
+            };
+            var r = await reviewer.RunAsync("llmXmll/phonebox", "0.10.4", "0.10.4.1", null, CancellationToken.None, "ersinkoc/phonebox");
+            Assert.Equal("done", r.State);
+            Assert.Equal("https://api.github.com/repos/llmXmll/phonebox/compare/ersinkoc:v0.10.4...v0.10.4.1", asked[^1]);
+        }
+        finally { if (Directory.Exists(dir)) Directory.Delete(dir, true); }
+    }
 }

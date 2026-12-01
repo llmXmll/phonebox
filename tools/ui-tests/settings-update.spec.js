@@ -173,3 +173,18 @@ test('a review that could not run says so', async ({ page }) => {
   await expect(popup).toContainText('Security check could not run');
   await expect(popup).toContainText('Claude is not set up here');
 });
+
+test('an agent built from a fork is not replaced: the popup says how to update it', async ({ page }) => {
+  await page.goto('/settings/#shortcuts');
+  await expect(page.locator('#save')).toBeVisible();
+  await page.evaluate((st) => {
+    const original = window.fetch;
+    window.fetch = (url, options) => String(url) === '/api/update'
+      ? Promise.resolve(Response.json({ status: st, auto: true, installed: true, securityReview: true, sourceBuild: true }))
+      : original(url, options);
+    return loadInfo();
+  }, status({ agentUpdate: true, latest: '0.9.26', review: review({ to: '0.9.26' }) }));
+  const popup = page.locator('#updPopup');
+  await expect(popup).toContainText('git pull && ./scripts/install.sh --autostart');
+  await expect(page.locator('#updPopupInstall')).toBeHidden();
+});

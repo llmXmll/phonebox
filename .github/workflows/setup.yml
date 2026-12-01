@@ -38,6 +38,8 @@ jobs:
           if ($issues) { throw "PSScriptAnalyzer: $($issues.Count) error(s)" }
 
   windows:
+    # against upstream's full set of releases; this fork releases only the macOS agent (fork-release.yml)
+    if: github.repository == 'ersinkoc/phonebox'
     name: setup.ps1 (Windows PowerShell 5.1)
     runs-on: windows-latest
     steps:
@@ -66,6 +68,8 @@ jobs:
         run: Get-Process PhoneBoxAgent -ErrorAction SilentlyContinue | Stop-Process -Force
 
   unix:
+    # against upstream's full set of releases; this fork releases only the macOS agent (fork-release.yml)
+    if: github.repository == 'ersinkoc/phonebox'
     name: setup.sh (${{ matrix.os }})
     strategy:
       fail-fast: false
