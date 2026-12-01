@@ -13,12 +13,12 @@ SETUP = Path(__file__).resolve().parents[1] / 'setup.sh'
 
 
 class SetupPhoneTests(unittest.TestCase):
-    def install(self, mode, root, expected_code=0, options=()):
+    def install(self, mode, root, expected_code=0, options=(), version='0.0.1'):
         bin_dir = root / 'bin'
         bin_dir.mkdir()
         agent = root / 'PhoneBox/app'
-        archive = root / 'PhoneBoxAgent-0.0.1-linux-x64.zip'
-        apk = root / 'PhoneBox-0.0.1.apk'
+        archive = root / f'PhoneBoxAgent-{version}-linux-x64.zip'
+        apk = root / f'PhoneBox-{version}.apk'
         apk.write_bytes(b'fixture APK')
         with ZipFile(archive, 'w') as bundle:
             bundle.writestr('PhoneBoxAgent', '''#!/bin/sh
@@ -30,7 +30,7 @@ if [ "$2" = --write-ignored-usb ]; then
 fi
 printf '%s\n' "$PHONEBOX_TEST_AGENT"
 ''')
-        (root / 'SHA256SUMS-0.0.1.txt').write_text(
+        (root / f'SHA256SUMS-{version}.txt').write_text(
             ''.join(f'{hashlib.sha256(p.read_bytes()).hexdigest()}  {p.name}\n'
                     for p in (archive, apk)),
             encoding='utf-8',
@@ -80,7 +80,7 @@ esac''')
                    PHONEBOX_TEST_AGENT=str(agent), PHONEBOX_TEST_MODE=mode,
                    DISPLAY='', WAYLAND_DISPLAY='')
         result = subprocess.run(
-            ['/bin/bash', str(SETUP), '--yes', '--no-autostart', '--no-extras', '--version', '0.0.1', *options],
+            ['/bin/bash', str(SETUP), '--yes', '--no-autostart', '--no-extras', '--version', version, *options],
             env=env, capture_output=True, text=True, timeout=20,
         )
         self.assertEqual(result.returncode, expected_code, result.stdout + result.stderr)
@@ -108,6 +108,20 @@ esac''')
             root = Path(directory)
             self.install('valid', root)
             self.assertTrue((root / 'phone-installed').exists())
+
+    def test_a_fork_build_with_a_fourth_version_part_installs(self):
+        # fork-release.yml releases upstream's x.y.z as x.y.z.n
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            result = self.install('valid', root, version='0.10.4.1')
+            self.assertIn('PhoneBox 0.10.4.1 installed', result.stdout)
+            self.assertTrue((root / 'phone-installed').exists())
+
+    def test_a_malformed_version_is_refused(self):
+        for version in ('0.10', '0.10.4.1.2', '0.10.4-beta'):
+            with self.subTest(version=version), tempfile.TemporaryDirectory() as directory:
+                result = self.install('valid', Path(directory), expected_code=1, version=version)
+                self.assertIn('unexpected version', result.stderr)
 
     def test_ignored_device_is_never_installed_even_with_an_explicit_serial(self):
         for options in ((), ('--serial', 'fixture-phone')):

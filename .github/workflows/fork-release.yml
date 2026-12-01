@@ -11,7 +11,7 @@ name: fork release
 # the popup; nothing installs before it is clicked.
 #
 # Machines: the agent is built on an Apple silicon Mac, where the released agent itself is smoke tested. When GitHub
-# has none free, the job waits about 15 minutes and is cancelled ("not acquired by Runner ... capacity constraints");
+# has none free, the job waits about 15 minutes and gives up ("not acquired by Runner ... capacity constraints");
 # then the same build runs on an Intel Mac, which checks the arm64 agent's signature and architecture and smoke tests
 # the same source as osx-x64 (.github/actions/build-fork-mac-agent). A real failure on Apple silicon stops the release:
 # the Intel Mac only stands in for a machine that never came.
@@ -128,12 +128,19 @@ jobs:
     if: needs.prepare.outputs.skip != 'yes'
     runs-on: macos-latest
     timeout-minutes: 45
+    outputs:
+      started: ${{ steps.started.outputs.started }}
     steps:
+      # Tells the jobs below that a machine came. GitHub reports a job that never got one as failed to them, the same
+      # as a real failure, so this is how the two are told apart.
+      - id: started
+        run: echo "started=true" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
       - uses: ./.github/actions/build-fork-mac-agent
+        timeout-minutes: 40 # a hang fails the job (a job timeout would only cancel it)
         with:
           version: ${{ needs.prepare.outputs.version }}
           p12-base64: ${{ secrets.MACOS_SIGNING_P12_BASE64 }}
@@ -145,13 +152,15 @@ jobs:
           retention-days: 7
           if-no-files-found: error
 
-  # Only when the job above was cancelled, which is what GitHub does when it has no Apple silicon machine for it. A
-  # failure there is a real problem and stops the release. (A run cancelled by hand while that job waits also lands
-  # here; the Intel build is tested the same way, and nothing installs on a Mac before its popup is clicked.)
+  # Only when the job above never got a machine (GitHub gives up after about 15 minutes; the run then counts as failed,
+  # not cancelled, so !cancelled() lets this job run while Cancel still stops it). A failure there is a real problem
+  # and stops the release.
   mac-intel:
     name: macOS agent (Intel Mac, when no Apple silicon Mac was free)
     needs: [prepare, mac]
-    if: always() && needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'yes' && needs.mac.result == 'cancelled'
+    if: >-
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'yes' &&
+      needs.mac.result != 'success' && needs.mac.outputs.started != 'true'
     runs-on: macos-15-intel
     timeout-minutes: 45
     steps:
@@ -160,6 +169,7 @@ jobs:
           ref: ${{ needs.prepare.outputs.sha }}
           persist-credentials: false
       - uses: ./.github/actions/build-fork-mac-agent
+        timeout-minutes: 40 # a hang fails the job (a job timeout would only cancel it)
         with:
           version: ${{ needs.prepare.outputs.version }}
           p12-base64: ${{ secrets.MACOS_SIGNING_P12_BASE64 }}
@@ -174,8 +184,8 @@ jobs:
   publish:
     needs: [prepare, mac, mac-intel]
     if: >-
-      always() && needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'yes' &&
-      (needs.mac.result == 'success' || (needs.mac.result == 'cancelled' && needs.mac-intel.result == 'success'))
+      !cancelled() && needs.prepare.result == 'success' && needs.prepare.outputs.skip != 'yes' &&
+      (needs.mac.result == 'success' || (needs.mac.outputs.started != 'true' && needs.mac-intel.result == 'success'))
     runs-on: ubuntu-latest
     permissions:
       contents: write # tag and release
