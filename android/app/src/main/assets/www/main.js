@@ -2387,7 +2387,9 @@ export function gotoPageRef(ref) {
 export function stepPage(dir) {
   if (PREVIEW || pages.length < 2) return;
   lastTouch = Date.now();
-  goPage(curPage + (dir === 'prev' ? -1 : 1), true);
+  // it wraps round, so two menu bar buttons reach every page: next on the last page goes to the first
+  const n = pages.length;
+  goPage((curPage + (dir === 'prev' ? -1 : 1) + n) % n, true);
 }
 
 let procsSort = 'cpu';

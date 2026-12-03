@@ -18,6 +18,7 @@
   the month and the weather), **Claude live** (the working chat beside your latest chats, the usage ring and a focus
   timer) and **Team board** (your queue, Jay's and Bhavesh's progress and what was asked three times, from the
   `team.board` push value). New look: the panel's own typeface inside Custom HTML pages, larger text, square buttons.
+- `/api/goto/next` and `/api/goto/prev` wrap round: next on the last page goes to the first, prev on the first to the last.
 - Custom HTML pages now get the panel's typeface, and `phonebox.on('calendar')` / `phonebox.on('media')` for a page
   that subscribes to them.
 - **Run now** and **Not today** for each cloud scheduled task on the Today on Claude board (tap a row; the next task
