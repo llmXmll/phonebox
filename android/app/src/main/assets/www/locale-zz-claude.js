@@ -17,6 +17,10 @@ function pbClaudeMerge(prev, extra) {
 window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleData || {}, {
   "en": {
     "catalog": {
+      "Home deck": "Home deck",
+      "Inbox": "Inbox",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.",
       "Claude dock": "Claude dock",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.",
       "My day": "My day",
@@ -30,6 +34,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "tr": {
     "catalog": {
+      "Home deck": "Ana ekran",
+      "Inbox": "Gelen kutusu",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Gününüz bir bakışta: saat, hava durumu, sıradaki iş, gelen kutunuz, ekip ve Claude, çalan şarkıyla birlikte.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Akşam gelen kutusu taraması: her e-postayı ve Claude'un hazırladığı yanıtı okuyun, iki dokunuşla gönderin.",
       "Claude dock": "Claude paneli",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude'a tek bakışta: masaüstü uygulamasının sıradaki zamanlanmış görevleri, kullanım sınırı, canlı oturumlar ve odak zamanlayıcısı.",
       "My day": "Günüm",
@@ -43,6 +51,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "de": {
     "catalog": {
+      "Home deck": "Start-Deck",
+      "Inbox": "Posteingang",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Dein Tag auf einen Blick: Uhrzeit, Wetter, was als Nächstes kommt, dein Posteingang, das Team und Claude, dazu der laufende Song.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Die abendliche Posteingangs-Sichtung: jede Mail und Claudes Antwortentwurf lesen und mit zwei Tippern senden.",
       "Claude dock": "Claude-Dock",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude auf einen Blick: die nächsten geplanten Aufgaben der Desktop-App, das Nutzungslimit, laufende Sitzungen und ein Fokus-Timer.",
       "My day": "Mein Tag",
@@ -56,6 +68,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "fr": {
     "catalog": {
+      "Home deck": "Accueil",
+      "Inbox": "Boîte de réception",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Votre journée en un coup d'œil : l'heure, la météo, la suite, votre boîte de réception, l'équipe et Claude, avec le morceau en cours.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Le tri du soir de la boîte de réception : lisez chaque e-mail et la réponse rédigée par Claude, puis envoyez-la en deux touches.",
       "Claude dock": "Dock Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude en un coup d’œil : les prochaines tâches planifiées de l’app de bureau, la limite d’utilisation, les sessions en cours et un minuteur de concentration.",
       "My day": "Ma journée",
@@ -69,6 +85,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "es": {
     "catalog": {
+      "Home deck": "Inicio",
+      "Inbox": "Bandeja de entrada",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Tu día de un vistazo: la hora, el tiempo, lo siguiente, tu bandeja de entrada, el equipo y Claude, con la canción que suena.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "La revisión nocturna de la bandeja de entrada: lee cada correo y la respuesta que redactó Claude, y envíala con dos toques.",
       "Claude dock": "Dock de Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude de un vistazo: las próximas tareas programadas de la app de escritorio, el límite de uso, las sesiones activas y un temporizador de concentración.",
       "My day": "Mi día",
@@ -82,6 +102,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "it": {
     "catalog": {
+      "Home deck": "Home",
+      "Inbox": "Posta in arrivo",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "La tua giornata a colpo d'occhio: l'ora, il meteo, cosa viene dopo, la posta in arrivo, il team e Claude, con il brano in riproduzione.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Lo smistamento serale della posta: leggi ogni email e la risposta scritta da Claude, e inviala con due tocchi.",
       "Claude dock": "Dock di Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude a colpo d’occhio: le prossime attività pianificate dell’app desktop, il limite di utilizzo, le sessioni attive e un timer di concentrazione.",
       "My day": "La mia giornata",
@@ -95,6 +119,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "pt": {
     "catalog": {
+      "Home deck": "Início",
+      "Inbox": "Caixa de entrada",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "O seu dia num relance: a hora, o tempo, o que vem a seguir, a caixa de entrada, a equipa e o Claude, com a música a tocar.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "A triagem da caixa de entrada ao fim do dia: leia cada email e a resposta que o Claude redigiu, e envie com dois toques.",
       "Claude dock": "Dock do Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "O Claude num relance: as próximas tarefas agendadas da app de computador, o limite de utilização, as sessões ativas e um temporizador de foco.",
       "My day": "O meu dia",
@@ -108,6 +136,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "pt-BR": {
     "catalog": {
+      "Home deck": "Início",
+      "Inbox": "Caixa de entrada",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Seu dia num relance: a hora, o clima, o que vem a seguir, sua caixa de entrada, a equipe e o Claude, com a música tocando.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "A triagem da caixa de entrada no fim do dia: leia cada e-mail e a resposta que o Claude escreveu, e envie com dois toques.",
       "Claude dock": "Dock do Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "O Claude num relance: as próximas tarefas agendadas do app de desktop, o limite de uso, as sessões ativas e um timer de foco.",
       "My day": "Meu dia",
@@ -121,6 +153,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "ro": {
     "catalog": {
+      "Home deck": "Acasă",
+      "Inbox": "Mesaje primite",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Ziua ta dintr-o privire: ora, vremea, ce urmează, mesajele primite, echipa și Claude, cu melodia care rulează.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Trierea de seară a mesajelor: citește fiecare e-mail și răspunsul scris de Claude și trimite-l cu două atingeri.",
       "Claude dock": "Dock Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude dintr-o privire: următoarele sarcini programate ale aplicației desktop, limita de utilizare, sesiunile active și un cronometru de concentrare.",
       "My day": "Ziua mea",
@@ -134,6 +170,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "nl": {
     "catalog": {
+      "Home deck": "Start",
+      "Inbox": "Inbox",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Je dag in één oogopslag: de tijd, het weer, wat er komt, je inbox, het team en Claude, met het nummer dat speelt.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "De avondlijke inbox-triage: lees elke mail en het antwoord dat Claude schreef, en verstuur het met twee tikken.",
       "Claude dock": "Claude-dock",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude in één oogopslag: de volgende geplande taken van de desktop-app, de gebruikslimiet, actieve sessies en een focustimer.",
       "My day": "Mijn dag",
@@ -147,6 +187,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "pl": {
     "catalog": {
+      "Home deck": "Start",
+      "Inbox": "Skrzynka odbiorcza",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Twój dzień w skrócie: godzina, pogoda, co dalej, skrzynka odbiorcza, zespół i Claude, z grającym utworem.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Wieczorny przegląd skrzynki: przeczytaj każdy e-mail i odpowiedź napisaną przez Claude i wyślij ją dwoma dotknięciami.",
       "Claude dock": "Dok Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude w skrócie: najbliższe zaplanowane zadania aplikacji desktopowej, limit użycia, aktywne sesje i minutnik skupienia.",
       "My day": "Mój dzień",
@@ -160,6 +204,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "ru": {
     "catalog": {
+      "Home deck": "Главная",
+      "Inbox": "Входящие",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Ваш день одним взглядом: время, погода, что дальше, входящие, команда и Claude, с играющей песней.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Вечерний разбор почты: читайте каждое письмо и ответ, написанный Claude, и отправляйте его двумя касаниями.",
       "Claude dock": "Док Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude с одного взгляда: ближайшие запланированные задачи настольного приложения, лимит использования, активные сеансы и таймер фокуса.",
       "My day": "Мой день",
@@ -173,6 +221,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "el": {
     "catalog": {
+      "Home deck": "Αρχική",
+      "Inbox": "Εισερχόμενα",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Η μέρα σας με μια ματιά: η ώρα, ο καιρός, τι ακολουθεί, τα εισερχόμενα, η ομάδα και το Claude, με το τραγούδι που παίζει.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Η βραδινή διαλογή εισερχομένων: διαβάστε κάθε μήνυμα και την απάντηση που έγραψε το Claude και στείλτε τη με δύο αγγίγματα.",
       "Claude dock": "Dock του Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Το Claude με μια ματιά: οι επόμενες προγραμματισμένες εργασίες της εφαρμογής υπολογιστή, το όριο χρήσης, οι ενεργές συνεδρίες και ένα χρονόμετρο συγκέντρωσης.",
       "My day": "Η μέρα μου",
@@ -186,6 +238,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "vi": {
     "catalog": {
+      "Home deck": "Trang chủ",
+      "Inbox": "Hộp thư đến",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Ngày của bạn trong một cái nhìn: giờ, thời tiết, việc tiếp theo, hộp thư, nhóm và Claude, kèm bài hát đang phát.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Phân loại hộp thư buổi tối: đọc từng thư và câu trả lời Claude đã soạn, rồi gửi bằng hai lần chạm.",
       "Claude dock": "Bảng Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude trong nháy mắt: các tác vụ đã lên lịch tiếp theo của ứng dụng máy tính, giới hạn sử dụng, các phiên đang chạy và bộ hẹn giờ tập trung.",
       "My day": "Ngày của tôi",
@@ -199,6 +255,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "zh": {
     "catalog": {
+      "Home deck": "主页",
+      "Inbox": "收件箱",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "一眼看清今天：时间、天气、接下来的事、收件箱、团队和 Claude，还有正在播放的歌曲。",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "晚间收件箱整理：阅读每封邮件和 Claude 起草的回复，轻点两下即可发送。",
       "Claude dock": "Claude 面板",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "一眼看清 Claude：桌面应用接下来的计划任务、用量限制、正在进行的会话和专注计时器。",
       "My day": "我的一天",
@@ -212,6 +272,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "ja": {
     "catalog": {
+      "Home deck": "ホーム",
+      "Inbox": "受信トレイ",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "今日をひと目で：時刻、天気、次の予定、受信トレイ、チーム、Claude、そして再生中の曲。",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "夜の受信トレイ整理：各メールと Claude が書いた返信を読み、2回タップで送信。",
       "Claude dock": "Claude ドック",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude をひと目で：デスクトップアプリの次の予定タスク、使用量の上限、実行中のセッション、集中タイマー。",
       "My day": "今日の予定",
@@ -225,6 +289,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "ko": {
     "catalog": {
+      "Home deck": "홈",
+      "Inbox": "받은편지함",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "하루를 한눈에: 시간, 날씨, 다음 일정, 받은편지함, 팀과 Claude, 재생 중인 노래까지.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "저녁 받은편지함 정리: 각 메일과 Claude가 작성한 답장을 읽고 두 번 탭해 보냅니다.",
       "Claude dock": "Claude 독",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude를 한눈에: 데스크톱 앱의 다음 예약 작업, 사용 한도, 진행 중인 세션, 집중 타이머.",
       "My day": "나의 하루",
@@ -238,6 +306,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "id": {
     "catalog": {
+      "Home deck": "Beranda",
+      "Inbox": "Kotak masuk",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Hari Anda sekilas: waktu, cuaca, apa berikutnya, kotak masuk, tim dan Claude, dengan lagu yang diputar.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Pemilahan kotak masuk sore hari: baca tiap email dan balasan yang ditulis Claude, lalu kirim dengan dua ketukan.",
       "Claude dock": "Dok Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude sekilas: tugas terjadwal berikutnya dari aplikasi desktop, batas penggunaan, sesi aktif, dan penghitung waktu fokus.",
       "My day": "Hariku",
@@ -251,6 +323,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "th": {
     "catalog": {
+      "Home deck": "หน้าหลัก",
+      "Inbox": "กล่องจดหมาย",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "วันของคุณในพริบตา: เวลา อากาศ สิ่งที่จะมาถัดไป กล่องจดหมาย ทีม และ Claude พร้อมเพลงที่กำลังเล่น",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "คัดแยกกล่องจดหมายช่วงเย็น: อ่านแต่ละอีเมลและคำตอบที่ Claude ร่างไว้ แล้วส่งด้วยการแตะสองครั้ง",
       "Claude dock": "แท่น Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "ดู Claude ได้ในแวบเดียว: งานที่ตั้งเวลาไว้ถัดไปของแอปเดสก์ท็อป ขีดจำกัดการใช้งาน เซสชันที่กำลังทำงาน และตัวจับเวลาโฟกัส",
       "My day": "วันของฉัน",
@@ -264,6 +340,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "uk": {
     "catalog": {
+      "Home deck": "Головна",
+      "Inbox": "Вхідні",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Ваш день з одного погляду: час, погода, що далі, вхідні, команда і Claude, з піснею, що грає.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Вечірній розбір пошти: читайте кожен лист і відповідь, написану Claude, та надсилайте її двома дотиками.",
       "Claude dock": "Док Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude з одного погляду: найближчі заплановані завдання застосунку для комп’ютера, ліміт використання, активні сеанси й таймер зосередження.",
       "My day": "Мій день",
@@ -277,6 +357,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "hi": {
     "catalog": {
+      "Home deck": "होम",
+      "Inbox": "इनबॉक्स",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "आपका दिन एक नज़र में: समय, मौसम, आगे क्या है, आपका इनबॉक्स, टीम और Claude, साथ में चल रहा गाना।",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "शाम की इनबॉक्स छंटाई: हर ईमेल और Claude का लिखा जवाब पढ़ें, और दो टैप में भेजें।",
       "Claude dock": "Claude डॉक",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude एक नज़र में: डेस्कटॉप ऐप के अगले शेड्यूल किए गए काम, उपयोग सीमा, चल रहे सत्र और फ़ोकस टाइमर।",
       "My day": "मेरा दिन",
@@ -290,6 +374,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "cs": {
     "catalog": {
+      "Home deck": "Domů",
+      "Inbox": "Doručená pošta",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "Váš den na první pohled: čas, počasí, co přijde dál, doručená pošta, tým a Claude, s hrající skladbou.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "Večerní třídění pošty: přečtěte si každý e-mail a odpověď, kterou napsal Claude, a odešlete ji dvěma klepnutími.",
       "Claude dock": "Dok Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude na první pohled: další naplánované úlohy desktopové aplikace, limit využití, běžící relace a časovač soustředění.",
       "My day": "Můj den",
@@ -303,6 +391,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "ar": {
     "catalog": {
+      "Home deck": "الرئيسية",
+      "Inbox": "البريد الوارد",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "يومك في لمحة: الوقت والطقس وما التالي وبريدك الوارد والفريق وClaude، مع الأغنية التي تُشغَّل.",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "فرز البريد الوارد المسائي: اقرأ كل رسالة والرد الذي كتبه Claude، وأرسله بلمستين.",
       "Claude dock": "منصة Claude",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "Claude بنظرة واحدة: المهام المجدولة التالية في تطبيق سطح المكتب، وحد الاستخدام، والجلسات الجارية، ومؤقّت التركيز.",
       "My day": "يومي",
@@ -316,6 +408,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
   },
   "zh-Hant": {
     "catalog": {
+      "Home deck": "主頁",
+      "Inbox": "收件匣",
+      "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.": "一眼看清今天：時間、天氣、接下來的事、收件匣、團隊和 Claude，還有正在播放的歌曲。",
+      "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.": "晚間收件匣整理：閱讀每封郵件和 Claude 起草的回覆，輕點兩下即可傳送。",
       "Claude dock": "Claude 面板",
       "Claude at a glance: the desktop app's next scheduled tasks, the usage limit, live sessions and a focus timer.": "一眼看清 Claude：桌面 App 接下來的排程工作、用量上限、進行中的工作階段和專注計時器。",
       "My day": "我的一天",

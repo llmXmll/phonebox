@@ -25,7 +25,8 @@ if(wait<=0){q.at=now;return post({phonebox:'run',id:id,value:v,asked:q.asked})}
 q.timer=setTimeout(function(){q.timer=0;q.at=performance.now();post({phonebox:'run',id:id,value:q.v,asked:q.asked})},wait)},
 goto:function(p){parent.postMessage({phonebox:'goto',page:p},'*')},
 claude:function(id){post({phonebox:'claude',id:id==null?'':String(id)})},
-claudeTask:function(id,action){post({phonebox:'claudeTask',id:String(id),action:String(action)})}};
+claudeTask:function(id,action){post({phonebox:'claudeTask',id:String(id),action:String(action)})},
+inboxSend:function(id){post({phonebox:'inboxSend',id:String(id)})}};
 addEventListener('pagehide',function(){for(var id in vals){var q=vals[id];if(q.timer){clearTimeout(q.timer);q.timer=0;post({phonebox:'run',id:id,value:q.v,asked:q.asked})}}});
 addEventListener('message',function(e){var m=e.data;if(m&&m.phonebox==='font'&&window.FontFace&&!document.fonts.check('12px "PhoneBox Sans"')){try{var f=new FontFace('PhoneBox Sans',m.buf,{weight:'200 900'});document.fonts.add(f);f.load().catch(function(){})}catch(_){}return}if(!m||m.phonebox!=='data')return;data[m.kind]=m.value;(subs[m.kind]||[]).forEach(function(f){try{f(m.value)}catch(err){console.error(err)}})});})();<\/script>`;
 export const HTML_KINDS = ['state', 'push', 'weather', 'work', 'quotas'];
@@ -144,6 +145,12 @@ W.html = {
       if (m.phonebox === 'claudeTask' && !gone && typeof m.id === 'string' && m.id.length <= 80 && ['run', 'skip', 'unskip'].includes(m.action)) {
         haptic();
         api('/claude/task?id=' + encodeURIComponent(m.id) + '&action=' + m.action, 'POST', 15000)
+          .catch(() => toast(t('panel.pcNoAnswer'), 'err'));
+      }
+      // the inbox page's Send: the agent sends only a draft from the triage list it holds; the widget asks twice first
+      if (m.phonebox === 'inboxSend' && !gone && typeof m.id === 'string' && /^[A-Za-z0-9_-]{6,100}$/.test(m.id)) {
+        haptic();
+        api('/inbox/send?thread=' + encodeURIComponent(m.id), 'POST', 20000)
           .catch(() => toast(t('panel.pcNoAnswer'), 'err'));
       }
     };
