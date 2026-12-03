@@ -91,7 +91,8 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
 
     internal async Task<CloudSnapshot> TickAsync(long nowMs, CancellationToken ct)
     {
-        var (token, org, problem) = (ReadSignIn ?? CachedSignIn)();
+        var (token, org, problem) = config.Get().Claude.CloudDock ? (ReadSignIn ?? CachedSignIn)() : (null, null, "cloud-off");
+        if (token is null) _tasks = [];
         if (token is null)
         {
             var mine = LocalSessions(LocalRoots(), nowMs, config.Get().Claude.ShareConversation);

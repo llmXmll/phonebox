@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging.Abstractions;
 using PhoneBox.Agent;
 using Xunit;
@@ -134,5 +135,28 @@ public sealed class ClaudeCloudTests : IDisposable
         var a = new CloudSession("cse_01AAAAAAAAAAAA", "Cloud", "idle", 200, "Cloud", null, false);
         var b = new CloudSession("local_aaaaaaaa-0000", "Desk", "running", 100, "phonebox", null, true);
         Assert.Equal(["local_aaaaaaaa-0000", "cse_01AAAAAAAAAAAA"], ClaudeCloud.Merge([a], [b]).Select(s => s.Id));
+    }
+
+    [Fact]
+    public void The_phone_may_read_the_dock_and_open_a_chat_over_wifi()
+    {
+        Assert.True(Lan.AllowedOverLan(new PathString("/api/claude/cloud")));
+        Assert.True(Lan.AllowedOverLan(new PathString("/api/claude/open")));
+    }
+
+    [Fact]
+    public async Task With_the_cloud_switch_off_nothing_is_asked_of_claude_ai()
+    {
+        var path = Path.Combine(_dir, "config.json");
+        File.WriteAllText(path, """{"claude":{"cloudDock":false}}""");
+        var asked = false;
+        var cloud = new ClaudeCloud(NullLogger<ClaudeCloud>.Instance, new ConfigStore(path))
+        {
+            ReadSignIn = () => { asked = true; return ("token", "org", null); },
+        };
+        var snap = await cloud.TickAsync(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), CancellationToken.None);
+        Assert.False(asked);
+        Assert.Equal("cloud-off", snap.Status);
+        Assert.Empty(snap.Tasks);
     }
 }

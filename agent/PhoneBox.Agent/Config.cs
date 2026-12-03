@@ -410,6 +410,9 @@ public sealed class ClaudeConfig
     /// <summary>Let the phone open a Claude Code session's recent messages and steps, read from its chat file on this
     /// computer. They are your prompts and Claude's replies, so this stays off until you turn it on.</summary>
     public bool ShareConversation { get; set; }
+    /// <summary>Claude dock: read the scheduled tasks and chats that run on claude.ai, with Claude Code's sign-in (the one
+    /// the usage ring uses). Off keeps the dock to what is on this computer (the desktop app's tasks and chats).</summary>
+    public bool CloudDock { get; set; } = true;
     /// <summary>Only use the phone when the PC has been idle for a minute (you are away from the keyboard).</summary>
     public bool OnlyWhenAway { get; set; }
     /// <summary>When a Claude Code turn ends, put a card with a text field on the phone; a typed reply becomes Claude's

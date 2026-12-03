@@ -156,6 +156,9 @@ public static class Lan
         || path == "/api/lyrics" || path == "/api/wallpaper" || path == "/api/llamaswap"
         // the Claude tasks widget: names, schedules and next runs of the Claude desktop app's scheduled tasks (never their prompts)
         || path == "/api/claude/schedules"
+        // the Claude dock: cloud scheduled tasks and chat titles (a chat's words only with "Show the conversation on the
+        // phone" on), and opening a chat on this computer by its id (the agent opens nothing but a Claude chat link)
+        || path == "/api/claude/cloud" || path == "/api/claude/open"
         // the MQTT widget: the connection's state, the time of its last message and a kind of error, nothing else (never the
         // broker, the user name or a topic), and its actions, sent by id (the topics and payloads are set on this computer;
         // the agent runs an action only for a widget that lists it with its control option on). The values come through the
