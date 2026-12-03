@@ -1,0 +1,152 @@
+<style>
+  :root { --board: #1b2433; --slat: #202a3b; --tile: #0f1622; --seam: #1b2433; --amber: #f4b942; --paper: #e8e4d8; --muted: #7d8aa0; --ease: cubic-bezier(.22, 1, .36, 1); }
+  html, body { background: var(--board); transition: background-color .6s var(--ease); }
+  body { padding: 12px 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; font-family: "sans-serif-condensed", "Roboto Condensed", "Arial Narrow", sans-serif; color: var(--paper); -webkit-font-smoothing: antialiased; }
+  .hd { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: 14px; }
+  .hd b { color: var(--paper); font-weight: 600; font-size: 15px; }
+  #next { transition: opacity .45s var(--ease), transform .55s var(--ease); }
+  #next.swap { opacity: 0; transform: translateY(8px) scale(.985); }
+  .clock { display: flex; align-items: flex-end; gap: 6px; margin-top: 12px; }
+  .grp { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .tiles { display: flex; gap: 3px; }
+  .t { position: relative; width: clamp(30px, 12vmin, 54px); height: clamp(42px, 17vmin, 74px); background: var(--tile); border-radius: 6px; overflow: hidden; font-size: clamp(30px, 13vmin, 58px); font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; transition: background-color .6s var(--ease), color .6s var(--ease); }
+  .t::after { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 1px); height: 2px; background: var(--seam); z-index: 1; }
+  .d { position: absolute; inset: 0; display: grid; place-items: center; will-change: transform, opacity; transition: transform .7s var(--ease), opacity .5s var(--ease), filter .5s var(--ease); }
+  .d.above { transform: translateY(-62%) scale(.92); opacity: 0; filter: blur(3px); }
+  .d.below { transform: translateY(62%) scale(.92); opacity: 0; filter: blur(3px); }
+  .u { font-size: 12px; color: var(--muted); }
+  .colon { font-size: clamp(26px, 10vmin, 46px); color: var(--muted); opacity: .35; font-weight: 700; padding-bottom: 22px; }
+  .day { font-size: clamp(26px, 11vmin, 46px); font-weight: 700; color: var(--amber); margin-top: 12px; }
+  .name { font-size: clamp(20px, 7.5vmin, 30px); font-weight: 700; line-height: 1.1; margin-top: 10px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+  .desc { font-size: 14px; color: var(--muted); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #rows { flex: 1; min-height: 0; overflow: hidden; margin: 12px -14px 0; display: flex; flex-direction: column; }
+  .sec { flex: none; padding: 8px 14px 3px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .r { flex: none; display: grid; grid-template-columns: 5.6em 1fr auto; gap: 10px; align-items: baseline; padding: 7px 14px; font-size: 16px; animation: rise .6s var(--ease) both; }
+  .r:nth-child(odd) { background: var(--slat); }
+  .r:nth-child(2) { animation-delay: .04s; } .r:nth-child(3) { animation-delay: .08s; } .r:nth-child(4) { animation-delay: .12s; } .r:nth-child(n+5) { animation-delay: .16s; }
+  .r .at { color: var(--amber); font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .r .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .r .st { color: var(--muted); font-size: 13px; white-space: nowrap; }
+  .r.soon .st { color: var(--amber); }
+  .r.done .at, .r.done .nm { color: var(--muted); font-weight: 400; }
+  .r.bad .st { color: var(--amber); }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  .empty { margin-top: 14px; font-size: 16px; line-height: 1.4; color: var(--muted); max-width: 34ch; }
+  .empty b { color: var(--paper); font-weight: 600; }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+<div class="hd"><b>Today on Claude</b><span id="now"></span></div>
+<div id="next"><p class="empty">Waiting for your computer</p></div>
+<div id="rows"></div>
+<script>
+  // Scheduled tasks from both places: the desktop app (claude.tasks) and claude.ai (claude.cloud), as one departure board.
+  var local = null, cloud = null, nextKey = null, rowsKey = null, lookKey = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var hm = function (ms) { return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
+  var sameDay = function (ms) { return !!ms && new Date(ms).toDateString() === new Date().toDateString(); };
+  var wk = function (ms) { return new Date(ms).toLocaleDateString([], { weekday: 'short' }); };
+  var pad = function (n) { return (n < 10 ? '0' : '') + n; };
+  var minsLeft = function (ms) { return Math.max(0, Math.round((ms - Date.now()) / 60000)); };
+  // "0 0-8,16-23 * * *": a fixed minute in a range of hours is an hourly task
+  var hourly = function (cron) { var f = String(cron || '').trim().split(/\s+/); return f.length >= 5 && /^\d+$/.test(f[0]) && /[-,*\/]/.test(f[1]); };
+
+  function applyLook(look) {
+    var k = JSON.stringify(look || {});
+    if (k === lookKey) return;
+    lookKey = k;
+    var r = document.documentElement.style, ac = look && /^#[0-9a-f]{6}$/i.test(look.accent) ? look.accent : '#e5243b';
+    var vars = look && look.theme === 'amoled'
+      ? { board: '#000', slat: 'color-mix(in srgb, ' + ac + ' 7%, #000)', tile: 'color-mix(in srgb, ' + ac + ' 13%, #000)', seam: '#000', amber: ac, paper: '#f3eeea', muted: '#8c8480' }
+      : { board: '#1b2433', slat: '#202a3b', tile: '#0f1622', seam: '#1b2433', amber: '#f4b942', paper: '#e8e4d8', muted: '#7d8aa0' };
+    for (var v in vars) r.setProperty('--' + v, vars[v]);
+  }
+
+  function setTile(t, ch) {
+    var cur = t.lastElementChild;
+    if (cur && cur.textContent === ch) return;
+    var d = document.createElement('span');
+    d.className = 'd above';
+    d.textContent = ch;
+    t.appendChild(d);
+    if (cur) { cur.classList.add('below'); setTimeout(function () { cur.remove(); }, 800); }
+    requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.remove('above'); }); });
+  }
+  function setTiles(id, s) { var g = $(id); if (g) for (var i = 0; i < s.length; i++) setTile(g.children[i], s[i]); }
+
+  function allTasks() {
+    var a = (local && local.tasks) || [], b = (cloud && cloud.tasks) || [];
+    return a.concat(b).filter(function (x) { return x && x.enabled !== false; });
+  }
+
+  function headHtml(next) {
+    var m = minsLeft(next.nextRun);
+    var clock = m >= 24 * 60 || !sameDay(next.nextRun) && m >= 12 * 60
+      ? '<div class="day">' + esc(wk(next.nextRun) + ' ' + hm(next.nextRun)) + '</div>'
+      : '<div class="clock"><div class="grp"><div class="tiles" id="hh"><span class="t"></span><span class="t"></span></div><span class="u">hours</span></div><span class="colon">:</span><div class="grp"><div class="tiles" id="mm"><span class="t"></span><span class="t"></span></div><span class="u">minutes</span></div></div>';
+    var sub = 'Next run at ' + hm(next.nextRun) + (hourly(next.cron) ? ' · every hour' : '');
+    return clock + '<div class="name">' + esc(next.name) + '</div><div class="desc">' + esc(next.description || sub) + '</div>';
+  }
+
+  function row(x, kind) {
+    var at = kind === 'done' ? hm(x.lastRun) : sameDay(x.nextRun) ? hm(x.nextRun) : wk(x.nextRun) + ' ' + hm(x.nextRun);
+    var m = kind === 'done' ? 0 : minsLeft(x.nextRun);
+    var st = kind === 'done' ? (x.lastStatus === 'failed' ? 'Failed' : x.lastStatus === 'running' ? 'Running' : 'Ran')
+      : m < 90 ? 'in ' + (m < 60 ? m + 'm' : '1h ' + (m - 60) + 'm') : hourly(x.cron) ? 'hourly' : '';
+    var cls = kind === 'done' ? ' done' + (x.lastStatus === 'failed' ? ' bad' : '') : m < 90 ? ' soon' : '';
+    return '<div class="r' + cls + '"><span class="at">' + esc(at) + '</span><span class="nm">' + esc(x.name) + '</span><span class="st">' + esc(st) + '</span></div>';
+  }
+
+  function draw() {
+    $('now').textContent = hm(Date.now());
+    applyLook((cloud && cloud.look) || (local && local.look));
+    var now = Date.now(), tasks = allTasks();
+    var upcoming = tasks.filter(function (x) { return x.nextRun && x.nextRun > now - 60000; }).sort(function (a, b) { return a.nextRun - b.nextRun; });
+    var next = upcoming[0];
+    var big = next && !sameDay(next.nextRun) && minsLeft(next.nextRun) >= 12 * 60;
+    var nk = !local && !cloud ? 'wait' : next ? next.id + '|' + next.nextRun + '|' + next.name + '|' + big : 'none';
+    if (nk !== nextKey) {
+      var first = nextKey === null, box = $('next');
+      var paint = function () {
+        box.innerHTML = nk === 'wait' ? '<p class="empty">Waiting for your computer</p>'
+          : next ? headHtml(next)
+          : cloud && /signed-out|token-expired/.test(cloud.status) ? '<p class="empty">Can\'t see your cloud tasks: <b>run claude once</b> on the Mac to sign in again.</p>'
+          : '<p class="empty">Nothing scheduled. Tasks you make in the <b>Claude app</b> show up here.</p>';
+        tick();
+        box.classList.remove('swap');
+      };
+      nextKey = nk;
+      if (first) paint(); else { box.classList.add('swap'); setTimeout(paint, 300); }
+    } else tick();
+    function tick() {
+      if (!next || big) return;
+      var m = minsLeft(next.nextRun);
+      setTiles('hh', pad(Math.min(99, Math.floor(m / 60))));
+      setTiles('mm', pad(m % 60));
+    }
+    var today = upcoming.slice(1).filter(function (x) { return sameDay(x.nextRun); });
+    var later = upcoming.slice(1).filter(function (x) { return !sameDay(x.nextRun); }).slice(0, 3);
+    var done = tasks.filter(function (x) { return sameDay(x.lastRun) && x.lastRun < now; }).sort(function (a, b) { return b.lastRun - a.lastRun; }).slice(0, 4);
+    var rk = JSON.stringify([today, later, done].map(function (l) { return l.map(function (x) { return [x.id, x.name, x.nextRun, x.lastRun, x.lastStatus, minsLeft(x.nextRun || 0) < 90]; }); }));
+    if (rk !== rowsKey) {
+      rowsKey = rk;
+      var html = '';
+      if (today.length) html += today.map(function (x) { return row(x, 'next'); }).join('');
+      if (done.length) html += '<div class="sec">Done today</div>' + done.map(function (x) { return row(x, 'done'); }).join('');
+      if (later.length) html += '<div class="sec">Next</div>' + later.map(function (x) { return row(x, 'next'); }).join('');
+      var l = $('rows');
+      l.innerHTML = html;
+      // rows that run out of the bottom go (with room for the 6 px a row rises in from), and a heading left alone too
+      var bottom = l.getBoundingClientRect().bottom + 7;
+      while (l.childElementCount > 0 && l.lastElementChild.getBoundingClientRect().bottom > bottom) l.lastElementChild.remove();
+      if (l.lastElementChild && l.lastElementChild.className === 'sec') l.lastElementChild.remove();
+    }
+  }
+  phonebox.on('push', function (items) {
+    var a = items && items['claude.tasks'], b = items && items['claude.cloud'];
+    local = a ? a.data : null; cloud = b ? b.data : null;
+    draw();
+  });
+  setInterval(draw, 5000);
+  addEventListener('resize', function () { rowsKey = null; draw(); });
+</script>

@@ -1277,15 +1277,34 @@ W.worldclock = {
   },
 };
 
+// A day with events gets a dot under its number: one per calendar that has something that day, in that calendar's
+// colour (at most three), from the same feeds as the Agenda widget.
+function eventDots(y, m) {
+  const byDay = new Map();
+  const first = new Date(y, m, 1).getTime(), next = new Date(y, m + 1, 1).getTime();
+  for (const e of (D.calendar && D.calendar.events) || []) {
+    if (!(e.end > first && e.start < next)) continue;
+    // an event that runs over several days marks each of them (an all-day end is the next midnight, so it stops short)
+    const from = Math.max(e.start, first), to = Math.min(e.allDay ? e.end - 1 : Math.max(e.end - 1, e.start), next - 1);
+    for (let d = new Date(from); d.getTime() <= to && d.getMonth() === m; d = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1)) {
+      const set = byDay.get(d.getDate()) || new Set();
+      set.add(e.color || '#e5243b');
+      byDay.set(d.getDate(), set);
+    }
+  }
+  return byDay;
+}
+
 W.calendar = {
-  needs: ['tick'],
+  needs: ['tick', 'calendar'],
   create(box) {
     let shown = '';
     return {
       update() {
         const now = new Date();
         const firstDay = weekStartDay();
-        const key = now.toDateString() + '/' + firstDay;
+        const dots = eventDots(now.getFullYear(), now.getMonth());
+        const key = now.toDateString() + '/' + firstDay + '/' + JSON.stringify([...dots].map(([d, c]) => [d, [...c]]));
         if (key === shown) return;
         shown = key;
         const y = now.getFullYear(), m = now.getMonth();
@@ -1301,7 +1320,9 @@ W.calendar = {
         for (let i = 0; i < lead; i++) cells.push(h('span', 'cal-d out', prevDays - lead + 1 + i));
         for (let d = 1; d <= days; d++) {
           const wd = (first.getDay() + d - 1) % 7;
-          cells.push(h('span', 'cal-d' + (d === now.getDate() ? ' today' : '') + (weekend(wd) ? ' we' : ''), d));
+          const colours = [...(dots.get(d) || [])].slice(0, 3);
+          cells.push(h('span', 'cal-d' + (d === now.getDate() ? ' today' : '') + (weekend(wd) ? ' we' : '') + (colours.length ? ' has' : ''), d,
+            colours.length ? h('i', 'cal-dots', colours.map((c) => { const dot = h('b'); dot.style.background = c; return dot; })) : null));
         }
         const total = Math.ceil(cells.length / 7) * 7;
         for (let d = 1; cells.length < total; d++) cells.push(h('span', 'cal-d out', d));

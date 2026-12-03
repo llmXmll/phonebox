@@ -1,0 +1,148 @@
+<style>
+  :root { --board: #1b2433; --slat: #202a3b; --tile: #0f1622; --amber: #f4b942; --paper: #e8e4d8; --muted: #7d8aa0; --wait: #f4b942; --ease: cubic-bezier(.22, 1, .36, 1); }
+  html, body { background: var(--board); transition: background-color .6s var(--ease); }
+  body { padding: 12px 14px 10px; box-sizing: border-box; display: flex; flex-direction: column; gap: 10px; font-family: "sans-serif-condensed", "Roboto Condensed", "Arial Narrow", sans-serif; color: var(--paper); -webkit-font-smoothing: antialiased; }
+  .hd { display: flex; justify-content: space-between; align-items: baseline; color: var(--muted); font-size: 14px; }
+  .hd b { color: var(--paper); font-weight: 600; font-size: 15px; }
+  /* the live window: what Claude is doing right now */
+  #live { flex: 1.25; min-height: 0; display: flex; flex-direction: column; background: var(--tile); border-radius: 16px; padding: 12px 12px 10px; transition: background-color .6s var(--ease), opacity .45s var(--ease), transform .55s var(--ease); }
+  #live.swap { opacity: 0; transform: translateY(8px) scale(.985); }
+  .lh { display: flex; align-items: center; gap: 8px; min-width: 0; }
+  .dot { flex: none; width: 9px; height: 9px; border-radius: 50%; background: var(--muted); }
+  .dot.running { background: var(--amber); box-shadow: 0 0 0 0 var(--amber); animation: pulse 1.6s var(--ease) infinite; }
+  .dot.waiting { background: var(--wait); }
+  @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--amber) 60%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
+  .lt { flex: 1; min-width: 0; font-size: 18px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ls { flex: none; font-size: 13px; color: var(--muted); }
+  #lines { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; margin: 10px 0 8px; -webkit-mask-image: linear-gradient(transparent, #000 28px); mask-image: linear-gradient(transparent, #000 28px); }
+  .ln { flex: none; font-size: 15px; line-height: 1.32; animation: rise .5s var(--ease) both; overflow-wrap: anywhere; }
+  .ln.assistant { color: var(--paper); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .ln.user { align-self: flex-end; max-width: 85%; padding: 5px 10px; border-radius: 12px 12px 4px 12px; background: var(--slat); color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln.tool { font: 12.5px/1.3 "Roboto Mono", monospace; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln.tool::before { content: "▸ "; color: var(--amber); }
+  .hint { font-size: 14px; line-height: 1.4; color: var(--muted); }
+  .hint b { color: var(--paper); font-weight: 600; }
+  .open { align-self: stretch; border: 0; border-radius: 12px; padding: 11px; font: inherit; font-size: 16px; font-weight: 700; color: #000; background: var(--amber); transition: transform .2s var(--ease), background-color .6s var(--ease); }
+  .open:active { transform: scale(.97); }
+  /* the latest chats */
+  #list { flex: 1; min-height: 0; overflow: hidden; margin: 0 -14px; display: flex; flex-direction: column; }
+  .sec { padding: 0 14px 4px; font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .c { flex: none; display: grid; grid-template-columns: 9px 1fr auto; gap: 10px; align-items: center; padding: 8px 14px; animation: rise .6s var(--ease) both; }
+  .c:nth-child(even) { background: var(--slat); }
+  .c:active { opacity: .6; }
+  .c .t { min-width: 0; display: flex; flex-direction: column; }
+  .c .t b { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c .t small { font-size: 12.5px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c .ago { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
+</style>
+<div class="hd"><b>Claude now</b><span id="sub"></span></div>
+<div id="live"><p class="hint">Waiting for your computer</p></div>
+<div id="list"></div>
+<script>
+  var data = null, liveKey = null, linesKey = null, listKey = null, lookKey = null;
+  var $ = function (id) { return document.getElementById(id); };
+  var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
+  var ago = function (ms) {
+    var m = Math.max(0, Math.round((Date.now() - ms) / 60000));
+    return m < 1 ? 'now' : m < 60 ? m + 'm' : m < 24 * 60 ? Math.floor(m / 60) + 'h' : Math.floor(m / 1440) + 'd';
+  };
+  var word = { running: 'Working', waiting: 'Needs you', idle: 'Idle', done: 'Done', failed: 'Failed' };
+  // a tap opens the chat on the Mac: the Claude app for a desktop chat, claude.ai for a cloud one
+  var open = function (id) { if (phonebox.claude) phonebox.claude(id); };
+
+  function applyLook(look) {
+    var k = JSON.stringify(look || {});
+    if (k === lookKey) return;
+    lookKey = k;
+    var r = document.documentElement.style, ac = look && /^#[0-9a-f]{6}$/i.test(look.accent) ? look.accent : '#e5243b';
+    var vars = look && look.theme === 'amoled'
+      ? { board: '#000', slat: 'color-mix(in srgb, ' + ac + ' 7%, #000)', tile: 'color-mix(in srgb, ' + ac + ' 11%, #000)', amber: ac, paper: '#f3eeea', muted: '#8c8480', wait: '#f3eeea' }
+      : { board: '#1b2433', slat: '#202a3b', tile: '#0f1622', amber: '#f4b942', paper: '#e8e4d8', muted: '#7d8aa0', wait: '#f4b942' };
+    for (var v in vars) r.setProperty('--' + v, vars[v]);
+  }
+
+  function drawLive() {
+    var live = data && data.live, box = $('live');
+    var key = !data ? 'wait' : live ? live.id + '|' + live.status + '|' + live.title : 'none';
+    if (key !== liveKey) {
+      var first = liveKey === null;
+      liveKey = key; linesKey = null;
+      var paint = function () {
+        if (!data) box.innerHTML = '<p class="hint">Waiting for your computer</p>';
+        else if (!live) {
+          var last = (data.sessions || [])[0];
+          box.innerHTML = '<div class="lh"><span class="dot"></span><span class="lt">All quiet</span></div>'
+            + '<div id="lines"><p class="hint">' + (last ? 'Last chat: <b>' + esc(last.title) + '</b>, ' + esc(ago(last.updated)) + ' ago.' : 'No chats yet.') + '</p></div>'
+            + (last ? '<button class="open" data-id="' + esc(last.id) + '">Open last chat</button>' : '');
+        } else {
+          box.innerHTML = '<div class="lh"><span class="dot ' + esc(live.status) + '"></span><span class="lt">' + esc(live.title) + '</span><span class="ls">' + esc(word[live.status] || '') + '</span></div>'
+            + '<div id="lines"></div><button class="open" data-id="' + esc(live.id) + '">Open in Claude</button>';
+        }
+        box.classList.remove('swap');
+        drawLines();
+      };
+      if (first) paint(); else { box.classList.add('swap'); setTimeout(paint, 280); }
+    } else drawLines();
+  }
+
+  function drawLines() {
+    var live = data && data.live, l = $('lines');
+    if (!live || !l) return;
+    var lines = live.lines || [];
+    var k = JSON.stringify([data.share, lines]);
+    if (k === linesKey) return;
+    var old = linesKey === null ? [] : (JSON.parse(linesKey)[1] || []);
+    linesKey = k;
+    if (!data.share) { l.innerHTML = '<p class="hint">To see what Claude is saying here, turn on <b>Settings › Claude Code › Show the conversation on the phone</b>.</p>'; return; }
+    if (!lines.length) { l.innerHTML = '<p class="hint">' + (live.status === 'waiting' ? 'Claude is waiting for you.' : 'Working…') + '</p>'; return; }
+    // only the new lines rise in; the ones already shown stay put
+    var seen = {};
+    old.forEach(function (x) { seen[x.role + x.at + x.text] = 1; });
+    l.innerHTML = lines.map(function (x) {
+      var fresh = !seen[x.role + x.at + x.text];
+      return '<div class="ln ' + esc(x.role) + '"' + (fresh ? '' : ' style="animation:none"') + '>' + esc(x.text) + '</div>';
+    }).join('');
+    // the lines sit at the bottom: drop the oldest ones that run out of the top (a rising line is still 6 px low, so
+    // the box's scroll height would over-count)
+    var top = l.getBoundingClientRect().top;
+    while (l.childElementCount > 1 && l.firstElementChild.getBoundingClientRect().top < top - 1) l.firstElementChild.remove();
+  }
+
+  function drawList() {
+    var all = (data && data.sessions) || [], live = data && data.live;
+    var rest = all.filter(function (s) { return !live || s.id !== live.id; });
+    var k = JSON.stringify(rest.map(function (s) { return [s.id, s.title, s.status, s.where, ago(s.updated)]; }));
+    if (k === listKey) return;
+    listKey = k;
+    var l = $('list');
+    l.innerHTML = rest.length ? '<div class="sec">Latest chats</div>' + rest.map(function (s) {
+      return '<div class="c" data-id="' + esc(s.id) + '"><span class="dot ' + esc(s.status) + '"></span><span class="t"><b>' + esc(s.title) + '</b><small>'
+        + esc([s.where, s.status === 'waiting' ? 'needs you' : s.summary].filter(Boolean).join(' · ')) + '</small></span><span class="ago">' + esc(ago(s.updated)) + '</span></div>';
+    }).join('') : '';
+    fit(l);
+  }
+  // drops the rows that run out of the bottom of a list, with room for the 6 px a row rises in from
+  function fit(l) {
+    var bottom = l.getBoundingClientRect().bottom + 7;
+    while (l.childElementCount > 1 && l.lastElementChild.getBoundingClientRect().bottom > bottom) l.lastElementChild.remove();
+    if (l.childElementCount === 1 && l.firstElementChild.className === 'sec') l.innerHTML = '';
+  }
+
+  function draw() {
+    applyLook(data && data.look);
+    var n = ((data && data.sessions) || []).filter(function (s) { return s.status === 'running'; }).length;
+    $('sub').textContent = !data ? '' : /signed-out|token-expired/.test(data.status) ? 'Desktop only, run claude to sign in' : n ? n + ' working' : '';
+    drawLive();
+    drawList();
+  }
+
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('[data-id]');
+    if (t) open(t.getAttribute('data-id'));
+  });
+  phonebox.on('push', function (items) { var it = items && items['claude.cloud']; data = it ? it.data : null; draw(); });
+  setInterval(draw, 30000);
+  addEventListener('resize', function () { linesKey = null; listKey = null; draw(); });
+</script>

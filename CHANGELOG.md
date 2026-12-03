@@ -2,6 +2,23 @@
 
 ## Unreleased
 
+- **Claude dock**, cloud side: scheduled tasks that run on claude.ai (made in the Claude app, Claude Code on the web or a
+  project) now show next to the desktop app's, so the board says what runs today and when. The page has two new
+  widgets: **Today on Claude** (the next run with a countdown, the rest of today, what already ran today with its
+  result, and the next few after today) and **Claude now** (the chat that is working right now, its last lines and tool
+  steps as they come in, an **Open in Claude** button, and your latest chats from the desktop app's Code tab and the
+  cloud; a tap opens one). The agent reads them with the Claude Code sign-in the usage ring already uses
+  (`/v1/code/triggers`, `/v1/code/sessions` on api.anthropic.com) and the desktop app's own session files, and puts them
+  in the push store as `claude.cloud` (also `GET /api/claude/cloud`). Titles and times always; what the chat says only
+  with Settings › Claude Code › **Show the conversation on the phone** on. `POST /api/claude/open?id=` opens a desktop
+  chat in the Claude app (`claude://claude.ai/epitaxy/<id>`) or a cloud chat on claude.ai, and takes nothing but a chat
+  id. Read only: nothing is started, changed or answered. Re-apply the Claude dock template to get the new widgets.
+- Calendar: the month widget puts a dot under each day with events, one per calendar in its colour (up to three).
+- Panel: notifications are a banner at the top, big enough to read across the desk, that stay at least 4 s (8 s with
+  a title, 12 s for one that needs you), with a bar that shows the time left; a tap puts it away.
+- Permission prompt: the card rises in like an iOS sheet, and with AMOLED black it is a true black card with an accent
+  edge.
+
 - **Claude dock** template: the Claude desktop app's scheduled tasks (the next one big, with a countdown, then the
   rest; paused and manual ones dimmed), the Claude usage ring, a focus timer and the AI sessions on one page. The agent
   reads the tasks from `~/.claude/scheduled-tasks/<name>/SKILL.md` (name and description) and the app's

@@ -511,15 +511,27 @@ export const accentHex = () => '#' + (cssVar('--accent').match(/\d+/g) || [45, 2
 export const color = (c) => (isMono() ? accentHex() : c && c.startsWith('--') ? cssVar(c) : c);
 
 export let toastTimer = 0;
+// A notification banner at the top: big enough to read from across the desk, and on screen long enough to read
+// (at least 4 s, 8 s with a title, 12 s for something that needs you). A tap puts it away.
 export function toast(msg, kind = '', title = '', seconds = 2.6) {
   const t = $('toast');
   const ic = { ok: 'check', err: 'err', warn: 'warn' }[kind] || 'info';
   const msgSpan = h('span', null, icon(ic, 'm'), msg);
   t.replaceChildren(...(title ? [h('b', null, rich(title)), msgSpan] : [msgSpan]));
-  t.className = 'toast on ' + kind;
+  const life = Math.max(seconds, title ? (kind === 'err' ? 12 : 8) : 4);
+  t.style.setProperty('--life', life + 's');
+  t.className = 'toast ' + kind;
+  void t.offsetWidth; // restart the countdown bar for a toast that replaces one still showing
+  t.className = 'toast on ' + kind + (title ? ' titled' : '');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.className = 'toast ' + kind), Math.max(1, seconds) * 1000);
+  toastTimer = setTimeout(() => (t.className = 'toast ' + kind), life * 1000);
 }
+// a module runs once the page is parsed, so the banner is there already
+document.getElementById('toast')?.addEventListener('click', () => {
+  clearTimeout(toastTimer);
+  const t = $('toast');
+  t.className = t.className.replace(/\bon\b/, '').trim();
+});
 
 // ---------------------------------------------------------------- charts
 export function sizeCanvas(c) {

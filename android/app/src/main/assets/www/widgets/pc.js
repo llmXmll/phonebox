@@ -22,7 +22,8 @@ run:function(id,v){id=String(id);if(v===undefined||v===null)return post({phonebo
 var now=performance.now(),q=vals[id]||(vals[id]={at:-1e9});q.v=v;q.asked=last=Math.max(performance.timeOrigin+now,last+0.001);if(q.timer)return;var wait=q.at+${VALUE_GAP}-now;
 if(wait<=0){q.at=now;return post({phonebox:'run',id:id,value:v,asked:q.asked})}
 q.timer=setTimeout(function(){q.timer=0;q.at=performance.now();post({phonebox:'run',id:id,value:q.v,asked:q.asked})},wait)},
-goto:function(p){parent.postMessage({phonebox:'goto',page:p},'*')}};
+goto:function(p){parent.postMessage({phonebox:'goto',page:p},'*')},
+claude:function(id){post({phonebox:'claude',id:id==null?'':String(id)})}};
 addEventListener('pagehide',function(){for(var id in vals){var q=vals[id];if(q.timer){clearTimeout(q.timer);q.timer=0;post({phonebox:'run',id:id,value:q.v,asked:q.asked})}}});
 addEventListener('message',function(e){var m=e.data;if(!m||m.phonebox!=='data')return;data[m.kind]=m.value;(subs[m.kind]||[]).forEach(function(f){try{f(m.value)}catch(err){console.error(err)}})});})();<\/script>`;
 export const HTML_KINDS = ['state', 'push', 'weather', 'work', 'quotas'];
@@ -118,6 +119,12 @@ W.html = {
         else if (typeof m.value === 'number' && Number.isFinite(m.value)) runValue(m.id, m.value, m.asked);
       }
       if (m.phonebox === 'goto') gotoPageRef(m.page);
+      // Claude dock: open a chat on the computer (the agent takes only a chat id, and opens nothing else)
+      if (m.phonebox === 'claude' && !gone && typeof m.id === 'string' && m.id.length <= 80) {
+        haptic();
+        api('/claude/open' + (m.id ? '?id=' + encodeURIComponent(m.id) : ''), 'POST', 5000)
+          .catch(() => toast(t('panel.pcNoAnswer'), 'err'));
+      }
     };
     window.addEventListener('message', onMsg);
     return {
