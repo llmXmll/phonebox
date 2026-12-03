@@ -6,7 +6,7 @@
   far the day has gone, and four glances you can tap: what is next (calendar or a Claude task), the inbox, your team
   board queue and Claude. The song and the usage ring sit beside it. Re-apply the Home template to get it.
 - **Inbox page** (template **Inbox**): the evening inbox triage on the phone. Each mail with who sent it, what to do and
-  the reply Claude drafted; **Send reply** asks twice, then the agent starts the claude.ai task **Phonebox inbox send**,
+  the reply Claude drafted; **Send reply** asks twice, then the agent starts the claude.ai task **Evening inbox triage** in its send mode,
   which sends that draft as written from Gmail after checking it is still open on the Daher Inbox Triage page. The agent
   sends nothing itself and takes only a thread id from the list it holds (`inbox.triage` in the push store, put there by
   the Admin Chat reader), each at most once in 10 minutes (`POST /api/inbox/send?thread=`; `inbox.sent` says what went).

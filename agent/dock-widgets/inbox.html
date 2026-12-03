@@ -39,7 +39,7 @@
   // The evening inbox triage, as the Admin Chat reader puts it in the push store (inbox.triage):
   // { updated, lastRun, items: [{ id (Gmail thread), from, subject, summary, action, bucket (today|week|waiting), due,
   //   reply, step, draftId, draftText, to, cc }] }. Tap a mail to read it and the reply Claude drafted; Send asks twice,
-  // then the agent starts the "Phonebox inbox send" task, which sends that draft as written. inbox.sent says what went.
+  // then the agent starts the "Evening inbox triage" task (send mode), which sends that draft as written. inbox.sent says what went.
   var box = null, sent = {}, look = null, pick = null, armed = 0, armTimer = 0, asked = {}, key = null;
   var BUCKETS = [['today', 'Today'], ['week', 'This week'], ['waiting', 'Waiting on others']];
   var first = function (s) { return String(s || '').split(/[<,]/)[0].trim(); };

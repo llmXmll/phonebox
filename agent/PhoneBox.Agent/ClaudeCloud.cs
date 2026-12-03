@@ -354,8 +354,9 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
 
     public const string InboxKey = "inbox.triage";
     public const string InboxSentKey = "inbox.sent";
-    /// <summary>The scheduled task on claude.ai that sends a draft: its name holds this (no schedule, started from here).</summary>
-    internal const string InboxSendTask = "phonebox inbox send";
+    /// <summary>The scheduled task on claude.ai that sends a draft, by name: a task of its own, else the evening triage,
+    /// whose prompt has a send mode for a run started with "SEND thread=… draft=…".</summary>
+    internal static readonly string[] InboxSendTasks = ["phonebox inbox send", "evening inbox triage"];
     private readonly Dictionary<string, long> _inboxSent = [];
 
     [GeneratedRegex("^[A-Za-z0-9_-]{6,100}$")]
@@ -364,8 +365,8 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
     /// <summary>
     /// Sends the drafted reply of one mail on the inbox page. Only a mail in the list the Admin Chat reader put in the push
     /// store (inbox.triage) with a draft id is taken, each at most once every 10 minutes. The agent sends nothing itself:
-    /// it starts the "Phonebox inbox send" task on claude.ai with the mail's thread and draft id, and that task sends the
-    /// draft exactly as written, from Gmail, after checking it is still open on the "Daher Inbox Triage" page.
+    /// it starts the send task on claude.ai (see <see cref="InboxSendTasks"/>) with the mail's thread and draft id, and that
+    /// task sends the draft exactly as written, from Gmail, after checking it is still open on the "Daher Inbox Triage" page.
     /// </summary>
     public async Task<string?> SendInboxAsync(string? thread, CancellationToken ct, long? nowMs = null)
     {
@@ -378,7 +379,7 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
         if (draft is null || !MailId().IsMatch(draft)) return "no draft for this mail";
         lock (_inboxSent)
             if (_inboxSent.TryGetValue(thread, out var at) && now - at < 10 * 60_000) return "already sent";
-        var task = _tasks.FirstOrDefault(t => t.Name.Contains(InboxSendTask, StringComparison.OrdinalIgnoreCase));
+        var task = InboxSendTasks.Select(n => _tasks.FirstOrDefault(t => t.Name.Contains(n, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(t => t is not null);
         if (task is null) return "no send task";
         var (token, org, problem) = config.Get().Claude.CloudDock ? (ReadSignIn ?? CachedSignIn)() : (null, null, "cloud-off");
         if (token is null) return problem ?? "signed-out";

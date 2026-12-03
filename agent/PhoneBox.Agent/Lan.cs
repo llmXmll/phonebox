@@ -161,7 +161,7 @@ public static class Lan
         // scheduled task's Run now / Not today buttons (only a task in the list the agent read)
         || path == "/api/claude/cloud" || path == "/api/claude/open" || path == "/api/claude/task"
         // the inbox page: send a reply the evening triage drafted (only a mail in the list the agent holds, by thread id;
-        // the agent starts the "Phonebox inbox send" task on claude.ai, which sends that draft as written)
+        // the agent starts the "Evening inbox triage" task (send mode) on claude.ai, which sends that draft as written)
         || path == "/api/inbox/send"
         // the MQTT widget: the connection's state, the time of its last message and a kind of error, nothing else (never the
         // broker, the user name or a topic), and its actions, sent by id (the topics and payloads are set on this computer;
