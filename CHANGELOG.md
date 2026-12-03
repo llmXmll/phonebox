@@ -4,7 +4,7 @@
 
 - **New Home page**: the time as big as the page allows (each digit rolls in), the date and the weather, a line for how
   far the day has gone, and four glances you can tap: what is next (calendar or a Claude task), the inbox, your team
-  board queue and Claude. The song and the usage ring sit beside it. Re-apply the Home template to get it.
+  board queue and Claude. The song and the usage ring sit beside it. Pick the **Home deck** template for your Home page to get it.
 - **Inbox page** (template **Inbox**): the evening inbox triage on the phone. Each mail with who sent it, what to do and
   the reply Claude drafted; **Send reply** asks twice, then the agent starts the claude.ai task **Evening inbox triage** in its send mode,
   which sends that draft as written from Gmail after checking it is still open on the Daher Inbox Triage page. The agent
