@@ -15,6 +15,10 @@
   .day { position: relative; height: 2px; margin: 16px 0 0; background: var(--raise); border-radius: 1px; animation: rise .8s var(--ease) both .15s; }
   .day i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: 1px; transition: width 1.2s var(--ease); }
   .day em { position: absolute; top: -3px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--acc); transition: left 1.2s var(--ease); }
+  .zones { display: flex; gap: 22px; margin-top: 12px; font-size: clamp(14px, 4vmin, 18px); color: var(--sub); font-variant-numeric: tabular-nums; animation: rise .8s var(--ease) both .18s; }
+  .zones span { white-space: nowrap; }
+  .zones b { color: var(--ink); font-weight: 500; margin-left: 6px; }
+  .zones i { font-style: normal; font-size: .75em; margin-left: 4px; }
   .glance { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 16px; }
   .g { min-width: 0; padding: 0 14px; border-left: 1px solid var(--line); animation: rise .7s var(--ease) both; }
   .g:first-child { padding-left: 0; border-left: 0; }
@@ -33,6 +37,7 @@
     <div class="time" id="time"></div>
     <div class="sub"><span id="date"></span><span class="wx" id="wx"></span></div>
     <div class="day" id="day"><i></i><em></em></div>
+    <div class="zones" id="zones"></div>
   </div>
   <div class="glance" id="glance"></div>
 </div>
@@ -42,6 +47,19 @@
   // Tapping a glance opens its page when you have one with that name.
   var cal = null, wx = null, push = {}, look = null, shown = '', gkey = null;
   var NAME = 'Apurv';
+  // world clocks under the day line: the team in Tennessee and home
+  var ZONES = [['Nashville', 'America/Chicago'], ['Chattanooga', 'America/New_York'], ['Delhi', 'Asia/Kolkata']], zshown = '';
+  function zones() {
+    var now = new Date(), today = now.toLocaleDateString('en-CA');
+    var h = ZONES.map(function (z) {
+      try {
+        var t = now.toLocaleTimeString([], { timeZone: z[1], hour: 'numeric', minute: '2-digit' });
+        var d = now.toLocaleDateString('en-CA', { timeZone: z[1] }), off = d < today ? 'yday' : d > today ? 'tmrw' : '';
+        return '<span>' + esc(z[0]) + '<b>' + esc(t) + '</b>' + (off ? '<i>' + off + '</i>' : '') + '</span>';
+      } catch (_) { return ''; }
+    }).join('');
+    if (h !== zshown) { zshown = h; $('zones').innerHTML = h; }
+  }
   var WX = { 0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Cloudy', 45: 'Fog', 48: 'Fog', 51: 'Drizzle', 53: 'Drizzle', 55: 'Drizzle',
     61: 'Rain', 63: 'Rain', 65: 'Heavy rain', 71: 'Snow', 73: 'Snow', 75: 'Snow', 80: 'Showers', 81: 'Showers', 82: 'Showers', 95: 'Storm', 96: 'Storm', 99: 'Storm' };
   function greet(h) { return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night'; }
@@ -108,6 +126,6 @@
   phonebox.on('calendar', function (c) { cal = c; glance(); });
   phonebox.on('weather', function (w) { wx = w; weather(); });
   phonebox.on('push', function (p) { push = p || {}; glance(); });
-  clock(); weather(); glance();
-  setInterval(function () { clock(); glance(); }, 1000);
+  clock(); zones(); weather(); glance();
+  setInterval(function () { clock(); zones(); glance(); }, 1000);
 </script>
