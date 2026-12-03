@@ -3,6 +3,7 @@
 ## Unreleased
 
 - Team board page: Jay and Bhavesh side by side, every open item with when it is due (Now, Late, Today, Tmrw or the day); urgent items get a red dot.
+- Home deck: the four glances are built once and only a changed line fades softly, instead of the whole row popping in again; the clock digit rolls in more gently.
 - Red glow (Settings › Pages): two soft red lights drift very slowly behind a page's widgets.
 - My tasks: a new page with your own list from the team board, how many are due and how many are left to sort.
 - Noir now draws black cards with a thin glowing red rim on the panel and around the big groups in the Claude pages (the grey boxes behind the clock are gone).
