@@ -22,6 +22,7 @@
   .r { flex: none; display: grid; grid-template-columns: 4.9em 8px 1fr auto; column-gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); font-size: 16.5px; animation: rise .6s var(--ease) both; }
   .r:nth-child(2) { animation-delay: .04s; } .r:nth-child(3) { animation-delay: .08s; } .r:nth-child(4) { animation-delay: .12s; } .r:nth-child(n+5) { animation-delay: .16s; }
   .r .at { color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .r .at small { display: block; font-size: 11px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
   .r .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .r .st { color: var(--sub); font-size: 14px; white-space: nowrap; font-variant-numeric: tabular-nums; }
   .r.soon .st { color: var(--ink); }
@@ -125,8 +126,9 @@
     else st = m < 90 ? inM(m) : hourly(x.cron) ? 'hourly' : '';
     if (!past && m < 90) cls += ' soon';
     var open = it.k === 'task' && openId === it.id;
-    var at = sameDay(it.at) ? hm(it.at) : wk(it.at) + ' ' + hm(it.at);
-    return '<div class="r' + cls + '"' + (it.k === 'task' ? ' data-row="' + esc(it.id) + '"' : '') + '><span class="at">' + esc(at) + '</span>' + mark
+    // tomorrow's rows sit under a Tomorrow heading; a later day gets its name small above the time, so nothing runs over
+    var day = sameDay(it.at) || sameDay(it.at - 864e5) ? '' : '<small>' + esc(wk(it.at)) + '</small>';
+    return '<div class="r' + cls + '"' + (it.k === 'task' ? ' data-row="' + esc(it.id) + '"' : '') + '><span class="at">' + day + esc(hm(it.at)) + '</span>' + mark
       + '<span class="nm">' + esc(it.name) + '</span><span class="st">' + esc(st) + '</span>' + (open ? acts(x) : '') + '</div>';
   }
   function skipRow(x) {

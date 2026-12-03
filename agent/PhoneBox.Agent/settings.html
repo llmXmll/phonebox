@@ -526,6 +526,7 @@ h2 { font-weight: 650; letter-spacing: -0.02em; }
 :root[data-pb-theme="amoled"] { --bg: #000; --panel: #0b0b0c; --panel-2: #131315; --line: #222226; --text: #f2f2f4; --muted: #8b8b93; }
 :root[data-pb-theme="midnight"] { --bg: #060a17; --panel: #0c1226; --panel-2: #121a33; --line: #1f2a4a; --text: #e8ecf8; --muted: #8d97b8; }
 :root[data-pb-theme="warm"] { --bg: #0e0907; --panel: #17110d; --panel-2: #1f1712; --line: #33261d; --text: #f6ede5; --muted: #a8968a; }
+:root[data-pb-theme="noir"] { --bg: #000; --panel: #0b0b0c; --panel-2: #141416; --line: #1f1f22; --text: #f3f3f3; --muted: #8e8e93; }
 :root[data-pb-theme="graphite"] { --bg: #16181c; --panel: #1d2025; --panel-2: #24282e; --line: #33373e; --text: #eceef1; --muted: #9399a3; }
 :root[data-pb-theme] header { background: color-mix(in srgb, var(--bg) 82%, transparent); }
 :root[data-pb-theme] .card { border-color: var(--line); }
@@ -910,7 +911,7 @@ h2 { font-weight: 650; letter-spacing: -0.02em; }
           <div class="field" style="margin:0"><label data-i18n="lang.label">Language</label>
             <select data-bind="display.language" id="displayLangSel"></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.theme">Theme</label>
-            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option></select></div>
+            <select data-bind="display.theme"><option value="default" data-i18n="s.display.theme.default">Default</option><option value="amoled" data-i18n="s.display.theme.amoled">AMOLED black</option><option value="midnight" data-i18n="s.display.theme.midnight">Midnight blue</option><option value="warm" data-i18n="s.display.theme.warm">Warm</option><option value="graphite" data-i18n="s.display.theme.graphite">Graphite</option><option value="noir" data-i18n="s.display.theme.noir">Noir</option></select></div>
           <div class="field" style="margin:0"><label data-i18n="s.display.accent">Accent colour</label><input type="color" data-bind="display.accent" style="width:56px;height:36px;padding:2px"></div>
           <label class="check" style="margin-bottom:8px"><input type="checkbox" data-bind="display.artTint"> <span data-i18n="s.display.artTint">Tint the background with the album art</span></label>
           <label class="check" style="margin-bottom:8px"><input type="checkbox" data-bind="display.mono"> <span data-i18n="s.display.mono">Paint every widget in the accent colour</span></label>

@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- **Noir theme** (Settings › Display › Theme): pure black with no card boxes, widgets split by one hairline, thin
+  numbers, grey labels, and the accent as the only colour, on data only (graphs, bars, rings, today). The album colour
+  no longer tints the page in Noir.
+- **My day**: a later day's name sits small above the time, so it no longer runs into the dot.
 - **New Home page**: the time as big as the page allows (each digit rolls in), the date and the weather, a line for how
   far the day has gone, and four glances you can tap: what is next (calendar or a Claude task), the inbox, your team
   board queue and Claude. The song and the usage ring sit beside it. Pick the **Home deck** template for your Home page to get it.
