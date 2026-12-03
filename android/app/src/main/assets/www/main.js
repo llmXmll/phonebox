@@ -2085,6 +2085,8 @@ export function buildLayout() {
       // the tick drives the slideshow: fetch the list, then a new picture every minute on this page only
       photoBg.set(p.id, { id: p.id, layer: imgs, front: 0, inflight: null, order: [], pos: 0, listAt: 0, nextAt: 0, every: 60_000, urls: new Set(), alive: true });
     }
+    // the moving red glow (Settings › Pages), behind the widgets and any photo
+    if (p.glow) sec.prepend(h('div', 'page-glow'));
     PhoneBoxAppearance.page(sec, grid, pageAppearance);
     sec.dataset.id = p.id;
     pager.appendChild(sec);
