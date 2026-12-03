@@ -15,25 +15,32 @@
   .bar i { display: block; height: 100%; background: var(--ink); border-radius: 2px; transition: width .8s var(--ease); }
   .p .n { color: var(--sub); font-size: 14px; font-variant-numeric: tabular-nums; }
   .flag { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14.5px; display: flex; gap: 8px; align-items: baseline; min-width: 0; }
-  .flag em { flex: none; font-style: normal; font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--acc); }
+  .flag em { flex: none; font-style: normal; font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
+  .flag em::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin: 0 8px 1px 0; }
   .flag span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .flag.hot em { animation: blink 1.4s var(--ease) infinite alternate; }
   @keyframes blink { to { opacity: .45; } }
-  /* a wide board (its own page): you, Jay and Bhavesh side by side with their open items, the flags along the foot */
-  .cols { flex: 1; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 14px; margin-top: 12px; }
-  .col { min-height: 0; overflow: hidden; display: flex; flex-direction: column; background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px; animation: rise .6s var(--ease) both; }
-  .col:nth-child(2) { animation-delay: .05s; } .col:nth-child(3) { animation-delay: .1s; }
-  .col .ch { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-  .col .ch b { font-size: 18px; font-weight: 650; }
+  /* a wide board (its own page): Jay and Bhavesh side by side, every open item with when it is due */
+  .cols { flex: 1; min-height: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 14px; }
+  .col { min-height: 0; overflow: hidden; display: flex; flex-direction: column; animation: rise .6s var(--ease) both; }
+  .col:nth-child(2) { animation-delay: .06s; }
+  .col .ch { flex: none; display: flex; align-items: baseline; gap: 12px; padding-bottom: 8px; }
+  .col .ch b { font-size: 22px; font-weight: 300; letter-spacing: -.01em; }
   .col .ch span { color: var(--sub); font-size: 14px; font-variant-numeric: tabular-nums; }
-  .col .bar { margin-top: 10px; }
-  .it { flex: none; display: flex; gap: 10px; align-items: baseline; padding: 9px 0; border-top: 1px solid var(--line); font-size: 15.5px; line-height: 1.3; }
-  .col .bar + .it, .col .ch + .it { margin-top: 10px; }
-  .it span { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
-  .it em { flex: none; font-style: normal; font-size: 12px; font-weight: 700; letter-spacing: .06em; color: var(--sub); font-variant-numeric: tabular-nums; }
-  .it.hot em { color: var(--acc); }
-  .it.more { color: var(--sub); font-size: 14px; }
+  .col .ch .bar { flex: 1; align-self: center; display: block; }
+  .it { flex: none; display: grid; grid-template-columns: 8px 1fr auto; gap: 12px; align-items: baseline; padding: 6px 0; border-top: 1px solid var(--line); font-size: 15px; line-height: 1.28; }
+  .it i { width: 6px; height: 6px; border-radius: 50%; align-self: center; }
+  .it.urgent i { background: var(--acc); }
+  .it span { min-width: 0; overflow-wrap: anywhere; }
+  .it em { font-style: normal; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .it.now em { color: var(--ink); }
+  .it.more { grid-template-columns: 1fr; color: var(--sub); font-size: 14px; }
   .wide .flag { flex: none; }
+  .wide .hd { display: none; }
+  .wide .cols { margin-top: 0; }
+  [data-look="noir"] .col { padding: 10px 14px 0; border-radius: 14px; }
+  [data-look="noir"] .cols { gap: 14px; }
+  .wide .flag span { white-space: normal; }
 </style>
 <div class="hd"><span class="ttl">Team</span><span class="aux" id="ago"></span></div>
 <div id="box"><p class="hint" style="margin-top:8px">Waiting for the board</p></div>
@@ -41,7 +48,8 @@
   // The Team Task Board, as the Admin Chat reader sends it to the push store at the end of each run (team.board):
   // { updated, review, me: { open, top: [{ title, asks }] }, people: [{ name, done, total, open: [{ title, asks }] }],
   //   flags: [{ title, who, asks }] }. Small: your count, your top item, everyone's progress, the first flag. Wide (its
-  // own page): you, Jay and Bhavesh side by side with their open items.
+  // own page): Jay and Bhavesh side by side, each item with when it is due. Items: { title, due, urgency, asks };
+  // due is YYYY-MM-DD, "now" or empty; people[].today (falls back to open) holds every open item of theirs.
   var board = null, look = null, key = null;
   function draw() {
     applyLook(look);
@@ -73,29 +81,49 @@
     }
   }
   var title = function (x) { return x && typeof x === 'object' ? x.title : x; };
-  function items(list, col) {
-    return (list || []).map(function (x) {
-      var asks = x && x.asks || 0;
-      return '<div class="it' + (asks >= 3 ? ' hot' : '') + '"><span>' + esc(title(x)) + '</span>' + (asks > 1 ? '<em>' + esc(asks + '×') + '</em>' : '') + '</div>';
+  // when an item is due, against the team's own day (Nashville): Now, Late, Today, Tmrw, or the weekday
+  var TZ = 'America/Chicago';
+  function ymd(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+  function when(d) {
+    if (!d) return { t: '', k: 4 };
+    if (d === 'now') return { t: 'Now', k: 0 };
+    var today = ymd(new Date()), tmrw = ymd(new Date(Date.now() + 864e5));
+    if (d < today) return { t: 'Late', k: 0 };
+    if (d === today) return { t: 'Today', k: 1 };
+    if (d === tmrw) return { t: 'Tmrw', k: 2 };
+    var dt = new Date(d + 'T12:00:00');
+    return isNaN(dt) ? { t: '', k: 4 } : { t: dt.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + dt.getDate(), k: 3 };
+  }
+  var RANK = { urgent: 0, high: 1 };
+  function sorted(list) {
+    return (list || []).map(function (x, i) { return { x: typeof x === 'object' && x ? x : { title: x }, w: when(x && x.due), i: i }; })
+      .sort(function (a, b) { return a.w.k - b.w.k || (RANK[a.x.urgency] ?? 2) - (RANK[b.x.urgency] ?? 2) || a.i - b.i; });
+  }
+  function items(list) {
+    return sorted(list).map(function (o) {
+      var x = o.x, asks = x.asks || 0, tag = asks >= 3 ? asks + '×' : o.w.t;
+      return '<div class="it' + (x.urgency === 'urgent' ? ' urgent' : '') + (o.w.k <= 1 || asks >= 3 ? ' now' : '') + '"><i></i><span>' + esc(x.title) + '</span><em>' + esc(tag) + '</em></div>';
     }).join('');
   }
   function drawWide(b, me, ppl, flags, box) {
-    var cols = '<div class="col"><div class="ch"><b>For you</b><span>' + esc((me.open || 0) + ' open' + (b.review ? ' · ' + b.review + ' to sort' : '')) + '</span></div>'
-      + (me.open || b.review ? items(me.top) : '<div class="it more"><span>All clear</span></div>') + '</div>';
-    cols += ppl.map(function (p) {
-      var pct = p.total ? Math.round(100 * Math.min(p.done || 0, p.total) / p.total) : 0;
-      return '<div class="col"><div class="ch"><b>' + esc(p.name) + '</b><span>' + esc((p.done || 0) + ' of ' + (p.total || 0) + ' done') + '</span></div><span class="bar"><i style="width:' + pct + '%"></i></span>'
-        + ((p.open || []).length ? items(p.open) : '<div class="it more"><span>Nothing open</span></div>') + '</div>';
+    var cols = ppl.slice(0, 2).map(function (p) {
+      var list = p.today || p.open || [], pct = p.total ? Math.round(100 * Math.min(p.done || 0, p.total) / p.total) : 0;
+      var due = sorted(list).filter(function (o) { return o.w.k <= 1; }).length;
+      return '<div class="col grp"><div class="ch"><b>' + esc(p.name) + '</b><span>' + esc(list.length ? due + ' due' : 'all clear') + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span>' + esc((p.done || 0) + ' of ' + (p.total || 0)) + '</span></div>'
+        + (list.length ? items(list) : '<div class="it more"><span>Nothing open</span></div>') + '</div>';
     }).join('');
-    var html = '<div class="cols">' + cols + '</div>';
+    // the busier person gets the wider column, so their list wraps less
+    var n = ppl.slice(0, 2).map(function (p) { return Math.max(1, (p.today || p.open || []).length); });
+    var fr = n.length === 2 ? n.map(function (x) { return Math.min(2, Math.max(1, 1.5 * x / Math.min(n[0], n[1]))).toFixed(2) + 'fr'; }).join(' ') : '1fr';
+    var html = '<div class="cols" style="grid-template-columns:' + fr + '">' + cols + '</div>';
     if (flags.length) html += '<div class="flag' + (flags.some(function (f) { return f.asks >= 3; }) ? ' hot' : '') + '"><em>Asked thrice</em><span>'
       + esc(flags.map(function (f) { return f.title + (f.who ? ' (' + f.who + ')' : ''); }).join('  ·  ')) + '</span></div>';
     box.innerHTML = html;
     // each column keeps what fits and says how many more
     [].forEach.call(box.querySelectorAll('.col'), function (c) {
-      var bottom = c.getBoundingClientRect().bottom - 8, gone = 0;
+      var bottom = c.getBoundingClientRect().bottom - 2, gone = 0;
       while (c.lastElementChild && c.lastElementChild.classList.contains('it') && c.lastElementChild.getBoundingClientRect().bottom > bottom) { c.lastElementChild.remove(); gone++; }
-      if (gone) { if (c.lastElementChild.classList.contains('it')) { c.lastElementChild.remove(); gone++; } c.insertAdjacentHTML('beforeend', '<div class="it more"><span>+' + gone + ' more</span></div>'); }
+      if (gone) { if (c.lastElementChild.classList.contains('it')) { c.lastElementChild.remove(); gone++; } c.insertAdjacentHTML('beforeend', '<div class="it more"><span>' + gone + ' more</span></div>'); }
     });
   }
   phonebox.on('push', function (items) {

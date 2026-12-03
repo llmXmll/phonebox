@@ -1,0 +1,68 @@
+<style>
+  #box { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(140px, 22%) 1fr; gap: 28px; margin-top: 12px; }
+  .side { display: flex; flex-direction: column; gap: 18px; animation: rise .6s var(--ease) both; }
+  .big { font-size: clamp(54px, 22vmin, 96px); font-weight: 200; line-height: .9; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+  .cap { margin-top: 6px; font-size: 12px; font-weight: 600; letter-spacing: .16em; text-transform: uppercase; color: var(--sub); }
+  .sm { font-size: 30px; font-weight: 250; line-height: 1; font-variant-numeric: tabular-nums; }
+  .list { min-height: 0; overflow: hidden; display: flex; flex-direction: column; animation: rise .6s var(--ease) .06s both; }
+  .it { flex: none; display: grid; grid-template-columns: 8px 1fr auto; gap: 12px; align-items: baseline; padding: 10px 0; border-top: 1px solid var(--line); font-size: 16px; line-height: 1.3; }
+  .it:first-child { border-top: 0; padding-top: 2px; }
+  .it i { width: 6px; height: 6px; border-radius: 50%; align-self: center; }
+  .it.urgent i { background: var(--acc); }
+  .it span { min-width: 0; overflow-wrap: anywhere; }
+  .it em { font-style: normal; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .it.now em { color: var(--ink); }
+  .it.more { grid-template-columns: 1fr; color: var(--sub); font-size: 14px; }
+  [data-look="noir"] .side, [data-look="noir"] .list { padding: 14px 16px; border-radius: 14px; }
+  [data-look="noir"] #box { gap: 14px; }
+</style>
+<div class="hd"><span class="ttl">My tasks</span><span class="aux" id="ago"></span></div>
+<div id="box"><p class="hint">Waiting for the board</p></div>
+<script>
+  // Your own queue from the Team Task Board (team.board in the push store): me.items (falls back to me.top) as
+  // { title, due, urgency, asks }, and review, the asks still to sort. Jay and Bhavesh are on the Team board page.
+  var board = null, look = null, key = null, TZ = 'America/Chicago';
+  function ymd(d) { return new Intl.DateTimeFormat('en-CA', { timeZone: TZ, year: 'numeric', month: '2-digit', day: '2-digit' }).format(d); }
+  function when(d) {
+    if (!d) return { t: '', k: 4 };
+    if (d === 'now') return { t: 'Now', k: 0 };
+    var today = ymd(new Date()), tmrw = ymd(new Date(Date.now() + 864e5));
+    if (d < today) return { t: 'Late', k: 0 };
+    if (d === today) return { t: 'Today', k: 1 };
+    if (d === tmrw) return { t: 'Tmrw', k: 2 };
+    var dt = new Date(d + 'T12:00:00');
+    return isNaN(dt) ? { t: '', k: 4 } : { t: dt.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + dt.getDate(), k: 3 };
+  }
+  var RANK = { urgent: 0, high: 1 };
+  function draw() {
+    applyLook(look);
+    var b = board, box = $('box');
+    $('ago').textContent = b && b.updated ? ago(b.updated) + ' ago' : '';
+    var k = JSON.stringify(b) + '|' + box.clientHeight;
+    if (k === key) return;
+    key = k;
+    if (!b) { box.innerHTML = '<p class="hint">The <b>Admin Chat reader</b> sends your list here after each run.</p>'; return; }
+    var me = b.me || {}, list = (me.items || me.top || []).map(function (x, i) { x = typeof x === 'object' && x ? x : { title: x }; return { x: x, w: when(x.due), i: i }; })
+      .sort(function (a, c) { return a.w.k - c.w.k || (RANK[a.x.urgency] ?? 2) - (RANK[c.x.urgency] ?? 2) || a.i - c.i; });
+    var due = list.filter(function (o) { return o.w.k <= 1; }).length;
+    var html = '<div class="side grp"><div><div class="big">' + esc(me.open != null ? me.open : list.length) + '</div><div class="cap">Open</div></div>'
+      + '<div><div class="sm">' + esc(due) + '</div><div class="cap">Due</div></div>'
+      + (b.review ? '<div><div class="sm">' + esc(b.review) + '</div><div class="cap">To sort</div></div>' : '') + '</div>';
+    html += '<div class="list grp">' + (list.length ? list.map(function (o) {
+      var x = o.x, asks = x.asks || 0;
+      return '<div class="it' + (x.urgency === 'urgent' ? ' urgent' : '') + (o.w.k <= 1 || asks >= 3 ? ' now' : '') + '"><i></i><span>' + esc(x.title) + '</span><em>' + esc(asks >= 3 ? asks + '×' : o.w.t) + '</em></div>';
+    }).join('') : '<div class="it more"><span>All clear</span></div>') + '</div>';
+    box.innerHTML = html;
+    var l = box.querySelector('.list'), bottom = l.getBoundingClientRect().bottom - 2, gone = 0;
+    while (l.lastElementChild && l.lastElementChild.getBoundingClientRect().bottom > bottom) { l.lastElementChild.remove(); gone++; }
+    if (gone) { if (l.lastElementChild) { l.lastElementChild.remove(); gone++; } l.insertAdjacentHTML('beforeend', '<div class="it more"><span>' + gone + ' more</span></div>'); }
+  }
+  phonebox.on('push', function (items) {
+    var t = items && items['team.board'], c = items && items['claude.cloud'];
+    board = t && t.data && typeof t.data === 'object' ? t.data : null;
+    look = c && c.data ? c.data.look : look;
+    draw();
+  });
+  setInterval(draw, 60000);
+  addEventListener('resize', function () { key = null; draw(); });
+</script>

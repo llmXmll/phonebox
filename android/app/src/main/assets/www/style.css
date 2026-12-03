@@ -26,16 +26,16 @@ body[data-theme="midnight"] { --bg: #060a17; --card: rgba(120, 150, 255, 0.07); 
 body[data-theme="warm"] { --bg: #0e0907; --card: rgba(255, 196, 150, 0.06); --card-hi: rgba(255, 196, 150, 0.1); --line: rgba(255, 196, 150, 0.1); --text: #f6ede5; --muted: #a8968a; --dim: #6f6259; }
 body[data-theme="graphite"] { --bg: #16181c; --card: rgba(255, 255, 255, 0.06); --card-hi: rgba(255, 255, 255, 0.09); --line: rgba(255, 255, 255, 0.1); }
 body[data-theme="graphite"]::before { opacity: .45; }
-/* Noir: the Phonebox look. Pure black, quiet black cards with no rims, thin type, grey eyebrow labels, and the accent
+/* Noir: the Phonebox look. Pure black, black cards with a glowing red rim, thin type, grey eyebrow labels, and the accent
    only on data (graphs, rings, the dot that says now). Brand colours step back so the page reads as one piece. */
 body[data-theme="noir"] { --bg: #000; --card: transparent; --card-hi: #141416; --line: rgba(255, 255, 255, .06); --text: #f3f3f3; --muted: #8e8e93; --dim: #4c4c50;
   --cpu: var(--accent, #e5243b); --gpu: var(--accent, #e5243b); --ram: var(--accent, #e5243b); --net: var(--accent, #e5243b); --up: var(--accent, #e5243b); --ok: var(--accent, #e5243b); }
 body[data-theme="noir"]::before { display: none; }
 /* the album colour does not tint the page: the accent stays the one colour */
 body[data-theme="noir"] { --ambient: 229, 36, 59; }
-/* no boxes: widgets sit on the black, split by one hairline on their left (not on the first column), like a printed page */
-body[data-theme="noir"] .card { background: transparent; border-color: transparent; border-radius: 0; box-shadow: inset 1px 0 0 var(--line); }
-body[data-theme="noir"] .card[style*=" / 1 / span"] { box-shadow: none; }
+/* Blade Runner cards: black boxes with a thin red rim that glows, and a faint red light from the top edge */
+body[data-theme="noir"] .card { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--ambient), .09), transparent 62%), #000;
+  border: 1px solid rgba(var(--ambient), .55); box-shadow: 0 0 18px rgba(var(--ambient), .16), inset 0 0 14px rgba(var(--ambient), .06); }
 body[data-theme="noir"] .clock { font-weight: 200; letter-spacing: -.05em; }
 body[data-theme="noir"] .clock .sec, body[data-theme="noir"] .clock .ap { font-weight: 400; }
 body[data-theme="noir"] .t-val b, body[data-theme="noir"] .s-main b { font-weight: 250; letter-spacing: -.03em; }

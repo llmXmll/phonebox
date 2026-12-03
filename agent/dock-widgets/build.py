@@ -1,5 +1,5 @@
 """Puts the Claude dock's widget pages into templates.json: "claude" (everything on one page) and the pages that give
-each part room of its own ("claude-day", "claude-live", "claude-team"). Run after editing a page:
+each part room of its own ("claude-day", "claude-live", "claude-team", "claude-me"). Run after editing a page:
     python3 agent/dock-widgets/build.py
 templates.json keeps one template per line, so only those lines change. base.css and base.js go in front of each page.
 Template titles and descriptions are translated in locale-zz-claude.js."""
@@ -28,6 +28,9 @@ templates = [
     {"id": "claude-team", "title": "Team board", "icon": "📋",
      "desc": "The team task board: your queue, everyone's progress today and what was asked three times.",
      "widgets": [html('team-board.html', 0, 0, 12, 6)]},
+    {"id": "claude-me", "title": "My tasks", "icon": "✅",
+     "desc": "Your own tasks from the team board: what is late, what is due today and what is left to sort.",
+     "widgets": [html('my-tasks.html', 0, 0, 12, 6)]},
     {"id": "inbox", "title": "Inbox", "icon": "📬",
      "desc": "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.",
      "widgets": [html('inbox.html', 0, 0, 12, 6)]},

@@ -185,7 +185,7 @@
       l.innerHTML = html;
       // rows that run out of the bottom go (with room for the 6 px a row rises in from), and a heading left alone too
       // what already happened goes first (from the top), then the latest of what is still to come (from the bottom)
-      var bottom = l.getBoundingClientRect().bottom + 7, over = function () { return l.lastElementChild && l.lastElementChild.getBoundingClientRect().bottom > bottom; };
+      var bottom = l.getBoundingClientRect().bottom + 1, over = function () { return l.lastElementChild && l.lastElementChild.getBoundingClientRect().bottom > bottom; };
       while (over() && l.firstElementChild && /past/.test(l.firstElementChild.className)) l.firstElementChild.remove();
       if (l.firstElementChild && /nowline/.test(l.firstElementChild.className)) l.firstElementChild.remove();
       while (l.childElementCount > 0 && over()) l.lastElementChild.remove();
