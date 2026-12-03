@@ -271,18 +271,16 @@ test('next and prev from the computer step one page at a time, without a countdo
   await page.evaluate(() => window.PhoneBoxDemo.emit('goto', { step: 'next' }));
   await expect.poll(dot, { timeout: 8000 }).toBe(1);
   await expect(page.locator('#navCard')).not.toHaveClass(/on/);
-  // next keeps stepping until the last page, where it stays
+  // next keeps stepping to the last page, then wraps round to the first
   await page.evaluate(() => window.PhoneBoxDemo.emit('goto', { step: 'next' }));
   await expect.poll(dot).toBe(2);
   await page.evaluate(() => window.PhoneBoxDemo.emit('goto', { step: 'next' }));
+  await expect.poll(dot).toBe(0);
+  // prev from the first page wraps round to the last, then goes back
+  await page.evaluate(() => window.PhoneBoxDemo.emit('goto', { step: 'prev' }));
   await expect.poll(dot).toBe(2);
-  // prev goes back, and stays at the first page
   await page.evaluate(() => window.PhoneBoxDemo.emit('goto', { step: 'prev' }));
   await expect.poll(dot).toBe(1);
-  await page.evaluate(() => window.PhoneBoxDemo.emit('goto', { step: 'prev' }));
-  await expect.poll(dot).toBe(0);
-  await page.evaluate(() => window.PhoneBoxDemo.emit('goto', { step: 'prev' }));
-  await expect.poll(dot).toBe(0);
 });
 
 test('two next requests in a row each step one page (#616)', async ({ page }) => {

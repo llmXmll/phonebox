@@ -144,6 +144,7 @@ AddMonitor<UpdateService>(builder.Services);
 AddMonitor<PrivacyMonitor>(builder.Services);
 AddMonitor<CalendarMonitor>(builder.Services);
 AddMonitor<ClaudeSchedules>(builder.Services);
+AddMonitor<ClaudeCloud>(builder.Services);
 AddMonitor<DockerMonitor>(builder.Services);
 AddMonitor<ObsMonitor>(builder.Services);
 AddMonitor<DiscordMonitor>(builder.Services);
@@ -662,7 +663,7 @@ app.MapPost("/api/notify", async (HttpRequest req, PushStore push) =>
 app.MapPost("/api/goto/{page}", (string page, int? countdown, PushStore push) =>
     Results.Json(push.Emit("goto", JsonSerializer.SerializeToElement(new { page, countdown = countdown is { } c ? Math.Clamp(c, 0, 30) : (int?)null }))));
 
-// "next" and "prev" are relative: only the phone knows which page it shows, and it clamps at the edges (#616).
+// "next" and "prev" are relative: only the phone knows which page it shows, and it wraps round at the ends (#616).
 // The payload carries a "step" field, not a "page": a page id called "next" must keep meaning that page.
 app.MapPost("/api/goto/next", (PushStore push) => Results.Json(push.Emit("goto", JsonSerializer.SerializeToElement(new { step = "next" }))));
 app.MapPost("/api/goto/prev", (PushStore push) => Results.Json(push.Emit("goto", JsonSerializer.SerializeToElement(new { step = "prev" }))));
@@ -707,6 +708,16 @@ object State(IServiceProvider sp, long? ev, bool includeAndroid = true)
 app.MapGet("/api/calendar", (CalendarMonitor cal) => Results.Json(cal.Snapshot()));
 // The Claude desktop app's scheduled tasks (Claude tasks widget), read from this computer's disk.
 app.MapGet("/api/claude/schedules", (ClaudeSchedules s) => Results.Json(s.Snapshot()));
+// Claude dock, cloud side: scheduled tasks on claude.ai, the latest chats and the live one (text only when shared).
+app.MapGet("/api/claude/cloud", (ClaudeCloud c) => Results.Json(c.Snapshot()));
+// Opens a chat from the dock: a desktop chat in the Claude app, a cloud chat on claude.ai. Only a chat id is taken.
+app.MapPost("/api/claude/open", (string? id) =>
+    string.IsNullOrEmpty(id) ? (ClaudeCloud.OpenApp() ? Results.Ok(new { ok = true }) : Results.BadRequest(new { error = "macOS only" }))
+    : ClaudeCloud.DeepLink(id) is null ? Results.BadRequest(new { error = "not a chat id" })
+    : ClaudeCloud.Open(id) ? Results.Ok(new { ok = true }) : Results.BadRequest(new { error = "could not open" }));
+// The dock's buttons for a scheduled task on claude.ai: run it now, or pause it for today (back on at midnight).
+app.MapPost("/api/claude/task", async (string? id, string? action, ClaudeCloud c, CancellationToken ct) =>
+    await c.ActAsync(id, action, ct) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 
 // Headlines for the Feeds widget; the feed and article addresses stay here, the phone opens an article by its id.
 app.MapGet("/api/feeds", (FeedMonitor feeds) =>

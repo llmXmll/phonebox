@@ -348,15 +348,23 @@ body.night #wake { z-index: 31; }
 body.night #navCard, body.night #navChip { display: none; }
 
 .toast {
-  position: fixed; z-index: 20; left: 50%; bottom: 24px; transform: translate(-50%, 20px);
-  display: flex; flex-direction: column; align-items: center; max-width: 80vw;
-  padding: 8px 16px; border-radius: 12px; font-size: 13px;
-  background: rgba(20, 24, 30, .97); border: 1px solid var(--line);
-  opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  position: fixed; z-index: 85; left: 50%; top: 14px; transform: translate(-50%, -28px) scale(.96);
+  display: flex; flex-direction: column; align-items: flex-start; gap: 3px; min-width: min(46vw, 420px); max-width: 86vw;
+  padding: 14px 22px 16px; border-radius: 20px; font-size: 17px; line-height: 1.3; overflow: hidden;
+  background: rgba(14, 14, 18, .97); border: 1px solid color-mix(in srgb, var(--accent, #2dd4bf) 50%, var(--line));
+  box-shadow: 0 18px 50px rgba(0, 0, 0, .55);
+  opacity: 0; pointer-events: none; transition: opacity .35s cubic-bezier(.22, 1, .36, 1), transform .5s cubic-bezier(.22, 1, .36, 1);
 }
-.toast span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
-.toast b { font-size: 13.5px; }
-.toast.on { opacity: 1; transform: translate(-50%, 0); }
+.toast span { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; max-width: 100%; }
+.toast span .ico { width: 18px; height: 18px; margin-inline-end: 8px; vertical-align: -3px; }
+.toast b { font-size: 19px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.toast.titled span { color: var(--muted); font-size: 16px; }
+.toast.on { opacity: 1; transform: translate(-50%, 0) scale(1); pointer-events: auto; }
+/* how long it stays: a thin bar that runs out */
+.toast::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: currentColor; opacity: .35; transform-origin: left; transform: scaleX(0); }
+.toast.on::after { animation: toastLife var(--life, 4s) linear forwards; }
+@keyframes toastLife { from { transform: scaleX(1); } to { transform: scaleX(0); } }
+@media (prefers-reduced-motion: reduce) { .toast { transition: opacity .2s; } .toast.on::after { animation: none; } }
 .toast.err { border-color: rgba(239, 68, 68, .5); color: #fecaca; }
 .toast.ok { border-color: rgba(34, 197, 94, .5); color: #bbf7d0; }
 .toast.warn { border-color: rgba(245, 158, 11, .5); color: #fde68a; }
@@ -1033,6 +1041,12 @@ html.beat-3 .sess.busy .st, html.beat-4 .sess.shell .st, html.beat-2 .sess.waiti
 .cal-d.out { color: var(--dim); opacity: .5; }
 .cal .we { color: #fca5a5; }
 .cal-d.today { background: rgb(var(--ambient)); color: #06080b; font-weight: 700; }
+/* event dots under a day's number (one per calendar, in its colour) */
+.cal-d { position: relative; }
+.cal-d.has { font-weight: 650; }
+.cal-dots { position: absolute; left: 0; right: 0; bottom: 8%; display: flex; justify-content: center; gap: 3px; pointer-events: none; }
+.cal-dots b { width: clamp(4px, 1.6cqh, 6px); height: clamp(4px, 1.6cqh, 6px); border-radius: 50%; box-shadow: 0 0 0 1px rgba(0, 0, 0, .35); }
+.cal-d.today .cal-dots b { box-shadow: 0 0 0 1.5px #06080b; }
 
 /* ---------- pomodoro ---------- */
 .w-pomodoro { --q: #ef4444; }
@@ -1821,6 +1835,15 @@ html.beat-4 .w-onair.on .oa-sign { box-shadow: 0 0 34px rgba(239, 68, 68, .9); }
 
 /* ---------- permission prompt ---------- */
 #approval { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 90; background: rgba(4, 5, 8, .88); display: flex; align-items: center; justify-content: center; padding: 14px var(--pad-r) 14px var(--pad-l); }
+/* the prompt arrives like an iOS sheet: the backdrop fades in, the card springs up from a little below */
+#approval:not([hidden]) { animation: apFade .3s ease-out both; }
+#approval:not([hidden]) .ap-card { animation: apRise .55s cubic-bezier(.22, 1, .36, 1) both; }
+@keyframes apFade { from { background-color: rgba(4, 5, 8, 0); } }
+@keyframes apRise { from { opacity: 0; transform: translateY(26px) scale(.97); } }
+@media (prefers-reduced-motion: reduce) { #approval:not([hidden]), #approval:not([hidden]) .ap-card { animation: none; } }
+/* AMOLED black: a true black card with the accent for its edge, like the rest of the panel */
+body[data-theme="amoled"] #approval { background: rgba(0, 0, 0, .9); }
+body[data-theme="amoled"] .ap-card { background: #000; border-color: color-mix(in srgb, var(--accent, #e5243b) 60%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #e5243b) 14%, transparent), 0 20px 60px rgba(0, 0, 0, .6); }
 .ap-card {
   width: 100%; height: 100%; display: flex; flex-direction: column; gap: 6px; padding: 14px 18px;
   border-radius: 22px; background: #10131a; border: 1px solid rgba(217, 119, 87, .55);
@@ -1873,6 +1896,26 @@ html.beat-4 .w-onair.on .oa-sign { box-shadow: 0 0 34px rgba(239, 68, 68, .9); }
   color: var(--text); font: inherit; font-size: 15px; -webkit-user-select: text; user-select: text; }
 .ap-custom input:focus { outline: none; border-color: rgba(34, 197, 94, .5); }
 .ap-custom .ap-btn { min-width: 0; padding: 12px 18px; font-size: 15px; }
+
+/* ---------- Claude task heads-up ---------- */
+#taskPop { position: fixed; inset: 0; z-index: 88; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, .82); animation: apFade .3s ease-out both; }
+#taskPop[hidden] { display: none; }
+.tp-card { width: min(560px, 100%); display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 24px; background: #000;
+  border: 1px solid color-mix(in srgb, var(--accent, #e5243b) 60%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #e5243b) 14%, transparent), 0 20px 60px rgba(0, 0, 0, .6);
+  animation: apRise .55s cubic-bezier(.22, 1, .36, 1) both; }
+.tp-head { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
+.tp-head b { color: var(--accent, #e5243b); font-size: 17px; font-variant-numeric: tabular-nums; }
+.tp-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent, #e5243b); animation: tpPulse 1.6s cubic-bezier(.22, 1, .36, 1) infinite; }
+@keyframes tpPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #e5243b) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+.tp-name { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.tp-text { font-size: 16px; color: var(--muted); }
+.tp-foot { display: flex; gap: 10px; margin-top: 10px; }
+.tp-btn { flex: 1; padding: 15px 12px; border-radius: 16px; font-size: 18px; font-weight: 700; }
+.tp-btn.skip { background: var(--accent, #e5243b); color: #000; }
+.tp-btn.ok { background: rgba(255, 255, 255, .08); color: var(--text); border: 1px solid var(--line); }
+.tp-btn:active { transform: scale(.96); }
+.tp-btn:disabled { opacity: .5; }
+@media (prefers-reduced-motion: reduce) { #taskPop, .tp-card, .tp-dot { animation: none; } }
 
 /* ---------- night ---------- */
 #night { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; background: #000; display: none; flex-direction: column; align-items: center; justify-content: center; color: #4a3a33; }

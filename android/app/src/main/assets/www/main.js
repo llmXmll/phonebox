@@ -511,15 +511,27 @@ export const accentHex = () => '#' + (cssVar('--accent').match(/\d+/g) || [45, 2
 export const color = (c) => (isMono() ? accentHex() : c && c.startsWith('--') ? cssVar(c) : c);
 
 export let toastTimer = 0;
+// A notification banner at the top: big enough to read from across the desk, and on screen long enough to read
+// (at least 4 s, 8 s with a title, 12 s for something that needs you). A tap puts it away.
 export function toast(msg, kind = '', title = '', seconds = 2.6) {
   const t = $('toast');
   const ic = { ok: 'check', err: 'err', warn: 'warn' }[kind] || 'info';
   const msgSpan = h('span', null, icon(ic, 'm'), msg);
   t.replaceChildren(...(title ? [h('b', null, rich(title)), msgSpan] : [msgSpan]));
-  t.className = 'toast on ' + kind;
+  const life = Math.max(seconds, title ? (kind === 'err' ? 12 : 8) : 4);
+  t.style.setProperty('--life', life + 's');
+  t.className = 'toast ' + kind;
+  void t.offsetWidth; // restart the countdown bar for a toast that replaces one still showing
+  t.className = 'toast on ' + kind + (title ? ' titled' : '');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => (t.className = 'toast ' + kind), Math.max(1, seconds) * 1000);
+  toastTimer = setTimeout(() => (t.className = 'toast ' + kind), life * 1000);
 }
+// a module runs once the page is parsed, so the banner is there already
+document.getElementById('toast')?.addEventListener('click', () => {
+  clearTimeout(toastTimer);
+  const t = $('toast');
+  t.className = t.className.replace(/\bon\b/, '').trim();
+});
 
 // ---------------------------------------------------------------- charts
 export function sizeCanvas(c) {
@@ -1470,6 +1482,46 @@ armButton($('psAll'), t('panel.tapToConfirm'), async () => {
 });
 $('psClose').addEventListener('click', () => { haptic(); closeSheet(); });
 
+// ---------------------------------------------------------------- Claude task heads-up
+// A few minutes before a Claude scheduled task with a bell in its name runs, the computer puts a heads-up in the
+// claude.cloud value; the phone shows it on any page with Not today (pauses the task until midnight) and Let it run.
+// Each run is asked about once; the card goes away by itself once the run time has passed.
+const taskPopSeen = new Set(store.get('taskPopSeen', []));
+let taskPopShown = '';
+export function checkTaskPop() {
+  const p = D.push && D.push['claude.cloud'] && D.push['claude.cloud'].data && D.push['claude.cloud'].data.popup;
+  const box = $('taskPop');
+  if (!box) return;
+  const key = p && typeof p.id === 'string' && typeof p.at === 'number' ? p.id + '@' + p.at : '';
+  if (!key || taskPopSeen.has(key) || p.at < Date.now() - 30_000) { box.hidden = true; taskPopShown = ''; return; }
+  if (taskPopShown === key) return;
+  taskPopShown = key;
+  $('tpTime').textContent = new Date(p.at).toLocaleTimeString(LOCALE, { hour: 'numeric', minute: '2-digit' });
+  $('tpName').textContent = String(p.name || '');
+  $('tpText').textContent = String(p.text || '');
+  $('tpSkip').textContent = String(p.skip || '');
+  $('tpOk').textContent = String(p.ok || '');
+  $('tpSkip').disabled = $('tpOk').disabled = false;
+  undim();
+  if (nightOn) { wakeUntil = Date.now() + 60_000; setNight(false); }
+  buzz('0,90,90,90');
+  box.hidden = false;
+}
+function closeTaskPop(key) {
+  taskPopSeen.add(key);
+  store.set('taskPopSeen', [...taskPopSeen].slice(-40));
+  $('taskPop').hidden = true;
+}
+$('tpOk')?.addEventListener('click', () => { haptic(); closeTaskPop(taskPopShown); });
+$('tpSkip')?.addEventListener('click', async () => {
+  const key = taskPopShown, id = key.split('@')[0];
+  haptic();
+  $('tpSkip').disabled = $('tpOk').disabled = true;
+  try { await api('/claude/task?id=' + encodeURIComponent(id) + '&action=skip', 'POST', 15000); closeTaskPop(key); }
+  catch (_) { $('tpSkip').disabled = $('tpOk').disabled = false; toast(t('panel.pcNoAnswer'), 'err'); }
+});
+setInterval(checkTaskPop, 15_000);
+
 // ---------------------------------------------------------------- pushed data (webhook API)
 export function applyPushChange(d) {
   if (!d || typeof d.version !== 'number') return;
@@ -1484,6 +1536,7 @@ export function applyPushChange(d) {
   }
   pushVersion = d.version;
   emit('push');
+  checkTaskPop();
 }
 
 /** Normalises whatever was pushed into { value, title, sub, unit, color, icon, progress, items, level }. */
@@ -2334,7 +2387,9 @@ export function gotoPageRef(ref) {
 export function stepPage(dir) {
   if (PREVIEW || pages.length < 2) return;
   lastTouch = Date.now();
-  goPage(curPage + (dir === 'prev' ? -1 : 1), true);
+  // it wraps round, so two menu bar buttons reach every page: next on the last page goes to the first
+  const n = pages.length;
+  goPage((curPage + (dir === 'prev' ? -1 : 1) + n) % n, true);
 }
 
 let procsSort = 'cpu';
@@ -3466,6 +3521,7 @@ export async function loadPush() {
     D.push = r.items || {};
     pushVersion = r.version;
     emit('push');
+    checkTaskPop();
   } catch (_) {}
 }
 

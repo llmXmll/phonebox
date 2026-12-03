@@ -57,6 +57,16 @@
   </div>
 </div>
 
+<!-- a heads-up before a Claude scheduled task marked with a bell runs; its words come from the computer -->
+<div id="taskPop" hidden>
+  <div class="tp-card">
+    <div class="tp-head"><span class="tp-dot" aria-hidden="true"></span><b id="tpTime"></b></div>
+    <div class="tp-name" id="tpName"></div>
+    <div class="tp-text" id="tpText"></div>
+    <div class="tp-foot"><button class="tp-btn skip" id="tpSkip"></button><button class="tp-btn ok" id="tpOk"></button></div>
+  </div>
+</div>
+
 <!-- calm page switching: countdown before a rule (or the idle return) changes the page, and a chip while it waits -->
 <div id="navCard" role="status">
   <div class="nv-ring"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle id="nvRing" cx="22" cy="22" r="19" pathLength="100"/></svg><b id="nvNum">3</b></div>

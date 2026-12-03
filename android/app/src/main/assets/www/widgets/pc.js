@@ -4,7 +4,8 @@ import { canKillAnywhere, dialEl, every } from './helpers.js';
 
 // ---------------------------------------------------------------- phone & PC
 // Your own HTML / CSS / JavaScript in a sandboxed iframe (no access to the panel, the agent or the phone). It gets
-// the panel's data through window.phonebox: phonebox.on('state' | 'push' | 'weather' | 'work' | 'quotas', fn),
+// the panel's data through window.phonebox: phonebox.on('state' | 'push' | 'weather' | 'work' | 'quotas', fn), and
+// 'calendar' or 'media' for a page that subscribes to them,
 // phonebox.data, and may ask for phonebox.run(shortcutId), phonebox.run(shortcutId, number) (for a key whose settings
 // give a value range, #677) or phonebox.goto(page).
 // A dragged slider calls run(id, value) for every move. The prelude sends one value per key at most every VALUE_GAP ms,
@@ -15,17 +16,26 @@ import { canKillAnywhere, dialEl, every } from './helpers.js';
 // widget goes away (the layout is rebuilt on a turn of the phone) is sent as the frame unloads.
 export const VALUE_GAP = 300;
 export const HTML_PRELUDE = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="dark"><style>:root{color-scheme:dark}html,body{margin:0;height:100%;background:transparent;color:#eef2f6;font-family:Roboto,"Segoe UI",system-ui,sans-serif;overflow:hidden}</style>
+<meta name="color-scheme" content="dark"><style>:root{color-scheme:dark}html,body{margin:0;height:100%;background:transparent;color:#eef2f6;font-family:"PhoneBox Sans",Roboto,"Segoe UI",system-ui,sans-serif;overflow:hidden}</style>
 <script>(function(){var subs={},data={},vals=Object.create(null),last=0,post=function(m){m.frame='__PB_FRAME__';parent.postMessage(m,'*')};window.phonebox={data:data,
 on:function(k,f){(subs[k]=subs[k]||[]).push(f);if(data[k]!==undefined)try{f(data[k])}catch(e){console.error(e)}},
 run:function(id,v){id=String(id);if(v===undefined||v===null)return post({phonebox:'run',id:id});v=Number(v);if(!isFinite(v))return;
 var now=performance.now(),q=vals[id]||(vals[id]={at:-1e9});q.v=v;q.asked=last=Math.max(performance.timeOrigin+now,last+0.001);if(q.timer)return;var wait=q.at+${VALUE_GAP}-now;
 if(wait<=0){q.at=now;return post({phonebox:'run',id:id,value:v,asked:q.asked})}
 q.timer=setTimeout(function(){q.timer=0;q.at=performance.now();post({phonebox:'run',id:id,value:q.v,asked:q.asked})},wait)},
-goto:function(p){parent.postMessage({phonebox:'goto',page:p},'*')}};
+goto:function(p){parent.postMessage({phonebox:'goto',page:p},'*')},
+claude:function(id){post({phonebox:'claude',id:id==null?'':String(id)})},
+claudeTask:function(id,action){post({phonebox:'claudeTask',id:String(id),action:String(action)})}};
 addEventListener('pagehide',function(){for(var id in vals){var q=vals[id];if(q.timer){clearTimeout(q.timer);q.timer=0;post({phonebox:'run',id:id,value:q.v,asked:q.asked})}}});
-addEventListener('message',function(e){var m=e.data;if(!m||m.phonebox!=='data')return;data[m.kind]=m.value;(subs[m.kind]||[]).forEach(function(f){try{f(m.value)}catch(err){console.error(err)}})});})();<\/script>`;
+addEventListener('message',function(e){var m=e.data;if(m&&m.phonebox==='font'&&window.FontFace&&!document.fonts.check('12px "PhoneBox Sans"')){try{var f=new FontFace('PhoneBox Sans',m.buf,{weight:'200 900'});document.fonts.add(f);f.load().catch(function(){})}catch(_){}return}if(!m||m.phonebox!=='data')return;data[m.kind]=m.value;(subs[m.kind]||[]).forEach(function(f){try{f(m.value)}catch(err){console.error(err)}})});})();<\/script>`;
 export const HTML_KINDS = ['state', 'push', 'weather', 'work', 'quotas'];
+// The panel's typeface for Custom HTML pages too: a sandboxed page has no origin of its own and cannot load the
+// panel's font file, so the panel reads it once and hands each page the bytes.
+let fontBytes = null;
+const panelFont = () => (fontBytes = fontBytes || fetch('fonts/reddit-sans-latin-wght-normal.woff2').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+// Custom HTML pages that subscribe to the calendar or the player get them too (only those: the calendar is fetched
+// while a widget needs it)
+const extraKinds = (html) => ['calendar', 'media'].filter((k) => new RegExp("phonebox\\.on\\(\\s*['\"]" + k + "['\"]").test(html || ''));
 
 const httpUrl = (v) => (typeof v === 'string' && /^https?:\/\/[^\s]+$/i.test(v.trim()) ? v.trim() : '');
 
@@ -106,8 +116,14 @@ W.html = {
     const token = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
     frame.srcdoc = HTML_PRELUDE.replace('__PB_FRAME__', token) + (o.html || '');
     box.append(frame);
-    const send = (kind) => { if (D[kind] != null) try { frame.contentWindow?.postMessage({ phonebox: 'data', kind, value: D[kind] }, '*'); } catch (_) {} };
-    frame.addEventListener('load', () => HTML_KINDS.forEach(send));
+    // 'media' is the song the agent last read, out of the state frame (title, artist, playing; no artwork)
+    const valueOf = (kind) => (kind === 'media' ? D.state && (D.state.media || null) : D[kind]);
+    const send = (kind) => { const v = valueOf(kind); if (v !== undefined && (v != null || kind === 'media')) try { frame.contentWindow?.postMessage({ phonebox: 'data', kind, value: v }, '*'); } catch (_) {} };
+    const kinds = [...HTML_KINDS, ...extraKinds(o.html)];
+    frame.addEventListener('load', () => {
+      kinds.forEach(send);
+      panelFont().then((buf) => { if (buf) try { frame.contentWindow?.postMessage({ phonebox: 'font', buf }, '*'); } catch (_) {} });
+    });
     let gone = false;
     const onMsg = (e) => {
       if (!e.data || (e.source !== frame.contentWindow && e.data.frame !== token)) return;
@@ -118,10 +134,23 @@ W.html = {
         else if (typeof m.value === 'number' && Number.isFinite(m.value)) runValue(m.id, m.value, m.asked);
       }
       if (m.phonebox === 'goto') gotoPageRef(m.page);
+      // Claude dock: open a chat on the computer (the agent takes only a chat id, and opens nothing else)
+      if (m.phonebox === 'claude' && !gone && typeof m.id === 'string' && m.id.length <= 80) {
+        haptic();
+        api('/claude/open' + (m.id ? '?id=' + encodeURIComponent(m.id) : ''), 'POST', 5000)
+          .catch(() => toast(t('panel.pcNoAnswer'), 'err'));
+      }
+      // a scheduled task's Run now / Not today; the widget sees the result in the next claude.cloud value
+      if (m.phonebox === 'claudeTask' && !gone && typeof m.id === 'string' && m.id.length <= 80 && ['run', 'skip', 'unskip'].includes(m.action)) {
+        haptic();
+        api('/claude/task?id=' + encodeURIComponent(m.id) + '&action=' + m.action, 'POST', 15000)
+          .catch(() => toast(t('panel.pcNoAnswer'), 'err'));
+      }
     };
     window.addEventListener('message', onMsg);
     return {
-      update(kind) { if (HTML_KINDS.includes(kind)) send(kind); },
+      needs: kinds.length > HTML_KINDS.length ? kinds : undefined,
+      update(kind) { if (kinds.includes(kind)) send(kind); if (kind === 'state' && kinds.includes('media')) send('media'); },
       // a moment more for the value a removed frame sends as it unloads
       destroy() { gone = true; setTimeout(() => window.removeEventListener('message', onMsg), 1000); },
     };
