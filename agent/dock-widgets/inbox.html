@@ -13,6 +13,7 @@
   .row.on + .row { border-top-color: transparent; }
   .row .who { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .row .what { font-size: 14.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .row .why { font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; opacity: .8; }
   .row .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); }
   .row .tag.ok { color: var(--ink); }
   .m-hd { flex: none; display: flex; align-items: baseline; gap: 10px; }
@@ -43,7 +44,12 @@
   var box = null, sent = {}, look = null, pick = null, armed = 0, armTimer = 0, asked = {}, key = null;
   var BUCKETS = [['today', 'Today'], ['week', 'This week'], ['waiting', 'Waiting on others']];
   var first = function (s) { return String(s || '').split(/[<,]/)[0].trim(); };
-  function items() { return box && Array.isArray(box.items) ? box.items : []; }
+  // the top 3 for today (top 1, 2, 3 from the triage page) come first, in that order; the rest keep the reader's order
+  function items() {
+    var l = box && Array.isArray(box.items) ? box.items.slice() : [];
+    var t = function (m) { var n = +m.top; return n >= 1 && n <= 3 ? n : 9; };
+    return l.map(function (m, i) { return [m, i]; }).sort(function (a, b) { return t(a[0]) - t(b[0]) || a[1] - b[1]; }).map(function (x) { return x[0]; });
+  }
   function draw() {
     applyLook(look);
     var app = $('app'), narrow = app.clientWidth < 560;
@@ -67,7 +73,7 @@
         var s = state(m), tag = s === 'sent' ? '<span class="tag ok">Sent</span>' : m.draftId ? '<span class="tag">Draft</span>' : '';
         html += '<div class="row' + (m.id === pick && !narrow ? ' on' : '') + '" data-id="' + esc(m.id) + '" style="animation-delay:' + (i * .03) + 's">'
           + '<span class="mark' + (m.draftId && s !== 'sent' ? ' ring' : '') + '"></span><span style="min-width:0"><div class="who">' + esc(m.from || first(m.to) || 'Someone')
-          + '</div><div class="what">' + esc(m.action || m.summary || m.subject || '') + '</div></span>' + tag + '</div>';
+          + '</div><div class="what">' + esc(m.action || m.summary || m.subject || '') + '</div>' + (m.why && +m.top >= 1 && +m.top <= 3 ? '<div class="why">' + esc(m.why) + '</div>' : '') + '</span>' + tag + '</div>';
       });
     });
     $('list').innerHTML = html;
