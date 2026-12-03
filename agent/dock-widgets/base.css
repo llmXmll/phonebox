@@ -1,0 +1,21 @@
+  /* Shared look of the Claude dock pages (build.py puts this in front of each page). Text sits in text colours; the
+     accent marks data only: dots, the now line, the one main button. */
+  :root { --bg: #000; --card: #0d0909; --raise: #160f0f; --line: rgba(255, 255, 255, .08); --ink: #f4f1ee; --sub: #8f8a86; --acc: #e5243b; --on-acc: #fff; --ease: cubic-bezier(.22, 1, .36, 1); }
+  html, body { background: var(--bg); transition: background-color .6s var(--ease); }
+  body { margin: 0; padding: 14px 16px 12px; box-sizing: border-box; display: flex; flex-direction: column; font-family: "PhoneBox Sans", Roboto, system-ui, sans-serif; color: var(--ink); -webkit-font-smoothing: antialiased; font-feature-settings: "tnum" 0; letter-spacing: -.005em; }
+  .eyebrow { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
+  .hd { flex: none; display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .hd .ttl { font-size: 17px; font-weight: 650; color: var(--ink); letter-spacing: -.01em; }
+  .hd .aux { font-size: 15px; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .num { font-variant-numeric: tabular-nums; }
+  .btns { display: flex; gap: 8px; }
+  .btn { flex: 1; height: 42px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; font-size: 15.5px; font-weight: 600; letter-spacing: .005em; color: var(--ink); background: transparent; transition: transform .2s var(--ease), opacity .3s var(--ease), background-color .6s var(--ease), border-color .6s var(--ease); }
+  .btn.main { border-color: transparent; color: var(--on-acc); background: var(--acc); }
+  .btn:active { transform: scale(.97); }
+  .btn[disabled] { opacity: .5; }
+  .mark { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sub); }
+  .mark.ring { background: transparent; box-shadow: inset 0 0 0 2px var(--acc); }
+  .hint { font-size: 16px; line-height: 1.45; color: var(--sub); max-width: 36ch; margin: 0; }
+  .hint b { color: var(--ink); font-weight: 600; }
+  @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }

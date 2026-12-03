@@ -13,6 +13,13 @@
   with Settings › Claude Code › **Show the conversation on the phone** on. `POST /api/claude/open?id=` opens a desktop
   chat in the Claude app (`claude://claude.ai/epitaxy/<id>`) or a cloud chat on claude.ai, and takes nothing but a chat
   id. Re-apply the Claude dock template to get the new widgets.
+- **Claude pages**, four page templates in Settings › Pages: **Claude dock** (everything on one page), **My day**
+  (today's calendar events and Claude's scheduled tasks as one flowing list with a now line, the song that is playing,
+  the month and the weather), **Claude live** (the working chat beside your latest chats, the usage ring and a focus
+  timer) and **Team board** (your queue, Jay's and Bhavesh's progress and what was asked three times, from the
+  `team.board` push value). New look: the panel's own typeface inside Custom HTML pages, larger text, square buttons.
+- Custom HTML pages now get the panel's typeface, and `phonebox.on('calendar')` / `phonebox.on('media')` for a page
+  that subscribes to them.
 - **Run now** and **Not today** for each cloud scheduled task on the Today on Claude board (tap a row; the next task
   shows them straight away). Not today pauses the task and turns it back on at the next midnight, kept in
   `claude-skips.json` so it survives a restart; a skipped task shows struck through with **Undo, run today**.
