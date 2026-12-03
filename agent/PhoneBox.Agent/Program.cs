@@ -715,6 +715,9 @@ app.MapPost("/api/claude/open", (string? id) =>
     string.IsNullOrEmpty(id) ? (ClaudeCloud.OpenApp() ? Results.Ok(new { ok = true }) : Results.BadRequest(new { error = "macOS only" }))
     : ClaudeCloud.DeepLink(id) is null ? Results.BadRequest(new { error = "not a chat id" })
     : ClaudeCloud.Open(id) ? Results.Ok(new { ok = true }) : Results.BadRequest(new { error = "could not open" }));
+// The dock's buttons for a scheduled task on claude.ai: run it now, or pause it for today (back on at midnight).
+app.MapPost("/api/claude/task", async (string? id, string? action, ClaudeCloud c, CancellationToken ct) =>
+    await c.ActAsync(id, action, ct) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 
 // Headlines for the Feeds widget; the feed and article addresses stay here, the phone opens an article by its id.
 app.MapGet("/api/feeds", (FeedMonitor feeds) =>

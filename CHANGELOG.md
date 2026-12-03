@@ -12,7 +12,13 @@
   in the push store as `claude.cloud` (also `GET /api/claude/cloud`). Titles and times always; what the chat says only
   with Settings › Claude Code › **Show the conversation on the phone** on. `POST /api/claude/open?id=` opens a desktop
   chat in the Claude app (`claude://claude.ai/epitaxy/<id>`) or a cloud chat on claude.ai, and takes nothing but a chat
-  id. Read only: nothing is started, changed or answered. Re-apply the Claude dock template to get the new widgets.
+  id. Re-apply the Claude dock template to get the new widgets.
+- **Run now** and **Not today** for each cloud scheduled task on the Today on Claude board (tap a row; the next task
+  shows them straight away). Not today pauses the task and turns it back on at the next midnight, kept in
+  `claude-skips.json` so it survives a restart; a skipped task shows struck through with **Undo, run today**.
+  `POST /api/claude/task?id=&action=run|skip|unskip` takes only the id of a task in the list the agent read.
+- A task with 🔔 in its name pops up full screen on the phone 5 minutes before it runs, with **Not today** and
+  **Let it run**.
 - Calendar: the month widget puts a dot under each day with events, one per calendar in its colour (up to three).
 - Panel: notifications are a banner at the top, big enough to read across the desk, that stay at least 4 s (8 s with
   a title, 12 s for one that needs you), with a bar that shows the time left; a tap puts it away.

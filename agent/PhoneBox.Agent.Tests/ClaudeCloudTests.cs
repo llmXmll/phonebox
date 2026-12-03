@@ -159,4 +159,64 @@ public sealed class ClaudeCloudTests : IDisposable
         Assert.Equal("cloud-off", snap.Status);
         Assert.Empty(snap.Tasks);
     }
+
+    [Fact]
+    public void A_bell_task_gets_a_heads_up_five_minutes_before_it_runs()
+    {
+        var now = 1_000_000_000_000L;
+        var bell = new CloudTask("trig_01XBXkgoRL9X8yzm", "Jay chat reader 🔔", "30 18 * * *", true, now + 4 * 60_000, null, null);
+        var plain = new CloudTask("trig_01AAAAAAAAAAAA", "Daher tips sync", "47 22 * * *", true, now + 60_000, null, null);
+        var pop = ClaudeCloud.PopupFor([plain, bell], now);
+        Assert.NotNull(pop);
+        Assert.Equal("Jay chat reader", pop!.Name);
+        Assert.Equal("Not today", pop.Skip);
+        Assert.Contains("4 min", pop.Text);
+        Assert.Null(ClaudeCloud.PopupFor([bell with { NextRun = now + 20 * 60_000 }], now)); // too early
+        Assert.Null(ClaudeCloud.PopupFor([bell with { Skipped = true, Enabled = false }], now));
+    }
+
+    private sealed class FakeApi : HttpMessageHandler
+    {
+        public readonly List<string> Calls = [];
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var body = request.Content is null ? "" : request.Content.ReadAsStringAsync(ct).Result;
+            Calls.Add(request.Method + " " + request.RequestUri!.PathAndQuery + " " + body);
+            var json = request.RequestUri.AbsolutePath == "/v1/code/triggers"
+                ? """{"data":[{"id":"trig_01XBXkgoRL9X8yzm","name":"Jay chat reader","cron_expression":"30 18 * * *","enabled":true,"next_run_at":"2099-01-01T13:00:00Z"}]}"""
+                : request.RequestUri.AbsolutePath.StartsWith("/v1/code/sessions") ? """{"data":[]}""" : "{}";
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(json) });
+        }
+    }
+
+    [Fact]
+    public async Task Run_now_and_not_today_reach_claude_ai_and_not_today_ends_at_midnight()
+    {
+        var api = new FakeApi();
+        var skips = Path.Combine(_dir, "claude-skips.json");
+        var cloud = new ClaudeCloud(NullLogger<ClaudeCloud>.Instance, new ConfigStore(Path.Combine(_dir, "config.json")))
+        {
+            HttpHandler = api, ReadSignIn = () => ("token", "org", null), SkipsPath = skips,
+        };
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await cloud.TickAsync(now, CancellationToken.None);
+
+        Assert.Equal("not a scheduled task", await cloud.ActAsync("trig_01SOMEONEELSE00", "run", CancellationToken.None));
+        Assert.Equal("unknown action", await cloud.ActAsync("trig_01XBXkgoRL9X8yzm", "delete", CancellationToken.None));
+
+        Assert.Null(await cloud.ActAsync("trig_01XBXkgoRL9X8yzm", "run", CancellationToken.None));
+        Assert.Contains(api.Calls, c => c.StartsWith("POST /v1/code/triggers/trig_01XBXkgoRL9X8yzm/run"));
+
+        Assert.Null(await cloud.ActAsync("trig_01XBXkgoRL9X8yzm", "skip", CancellationToken.None, now));
+        Assert.Contains(api.Calls, c => c == """POST /v1/code/triggers/trig_01XBXkgoRL9X8yzm {"enabled":false}""");
+        Assert.True(File.Exists(skips));
+        var snap = await cloud.TickAsync(now, CancellationToken.None);
+        Assert.True(snap.Tasks.Single().Skipped);
+
+        // after midnight the agent turns it back on and forgets it
+        api.Calls.Clear();
+        await cloud.TickAsync(ClaudeCloud.NextMidnight(now) + 1000, CancellationToken.None);
+        Assert.Contains(api.Calls, c => c == """POST /v1/code/triggers/trig_01XBXkgoRL9X8yzm {"enabled":true}""");
+        Assert.False(File.Exists(skips));
+    }
 }

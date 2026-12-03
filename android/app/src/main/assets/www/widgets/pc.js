@@ -23,7 +23,8 @@ var now=performance.now(),q=vals[id]||(vals[id]={at:-1e9});q.v=v;q.asked=last=Ma
 if(wait<=0){q.at=now;return post({phonebox:'run',id:id,value:v,asked:q.asked})}
 q.timer=setTimeout(function(){q.timer=0;q.at=performance.now();post({phonebox:'run',id:id,value:q.v,asked:q.asked})},wait)},
 goto:function(p){parent.postMessage({phonebox:'goto',page:p},'*')},
-claude:function(id){post({phonebox:'claude',id:id==null?'':String(id)})}};
+claude:function(id){post({phonebox:'claude',id:id==null?'':String(id)})},
+claudeTask:function(id,action){post({phonebox:'claudeTask',id:String(id),action:String(action)})}};
 addEventListener('pagehide',function(){for(var id in vals){var q=vals[id];if(q.timer){clearTimeout(q.timer);q.timer=0;post({phonebox:'run',id:id,value:q.v,asked:q.asked})}}});
 addEventListener('message',function(e){var m=e.data;if(!m||m.phonebox!=='data')return;data[m.kind]=m.value;(subs[m.kind]||[]).forEach(function(f){try{f(m.value)}catch(err){console.error(err)}})});})();<\/script>`;
 export const HTML_KINDS = ['state', 'push', 'weather', 'work', 'quotas'];
@@ -123,6 +124,12 @@ W.html = {
       if (m.phonebox === 'claude' && !gone && typeof m.id === 'string' && m.id.length <= 80) {
         haptic();
         api('/claude/open' + (m.id ? '?id=' + encodeURIComponent(m.id) : ''), 'POST', 5000)
+          .catch(() => toast(t('panel.pcNoAnswer'), 'err'));
+      }
+      // a scheduled task's Run now / Not today; the widget sees the result in the next claude.cloud value
+      if (m.phonebox === 'claudeTask' && !gone && typeof m.id === 'string' && m.id.length <= 80 && ['run', 'skip', 'unskip'].includes(m.action)) {
+        haptic();
+        api('/claude/task?id=' + encodeURIComponent(m.id) + '&action=' + m.action, 'POST', 15000)
           .catch(() => toast(t('panel.pcNoAnswer'), 'err'));
       }
     };

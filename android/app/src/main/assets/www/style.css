@@ -1897,6 +1897,26 @@ body[data-theme="amoled"] .ap-card { background: #000; border-color: color-mix(i
 .ap-custom input:focus { outline: none; border-color: rgba(34, 197, 94, .5); }
 .ap-custom .ap-btn { min-width: 0; padding: 12px 18px; font-size: 15px; }
 
+/* ---------- Claude task heads-up ---------- */
+#taskPop { position: fixed; inset: 0; z-index: 88; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(0, 0, 0, .82); animation: apFade .3s ease-out both; }
+#taskPop[hidden] { display: none; }
+.tp-card { width: min(560px, 100%); display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; border-radius: 24px; background: #000;
+  border: 1px solid color-mix(in srgb, var(--accent, #e5243b) 60%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent, #e5243b) 14%, transparent), 0 20px 60px rgba(0, 0, 0, .6);
+  animation: apRise .55s cubic-bezier(.22, 1, .36, 1) both; }
+.tp-head { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 15px; }
+.tp-head b { color: var(--accent, #e5243b); font-size: 17px; font-variant-numeric: tabular-nums; }
+.tp-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--accent, #e5243b); animation: tpPulse 1.6s cubic-bezier(.22, 1, .36, 1) infinite; }
+@keyframes tpPulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent, #e5243b) 60%, transparent); } 100% { box-shadow: 0 0 0 10px transparent; } }
+.tp-name { font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -.01em; }
+.tp-text { font-size: 16px; color: var(--muted); }
+.tp-foot { display: flex; gap: 10px; margin-top: 10px; }
+.tp-btn { flex: 1; padding: 15px 12px; border-radius: 16px; font-size: 18px; font-weight: 700; }
+.tp-btn.skip { background: var(--accent, #e5243b); color: #000; }
+.tp-btn.ok { background: rgba(255, 255, 255, .08); color: var(--text); border: 1px solid var(--line); }
+.tp-btn:active { transform: scale(.96); }
+.tp-btn:disabled { opacity: .5; }
+@media (prefers-reduced-motion: reduce) { #taskPop, .tp-card, .tp-dot { animation: none; } }
+
 /* ---------- night ---------- */
 #night { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 30; background: #000; display: none; flex-direction: column; align-items: center; justify-content: center; color: #4a3a33; }
 body.night #night { display: flex; }

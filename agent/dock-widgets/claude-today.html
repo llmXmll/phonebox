@@ -31,6 +31,15 @@
   .r.done .at, .r.done .nm { color: var(--muted); font-weight: 400; }
   .r.bad .st { color: var(--amber); }
   @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  /* Run now / Not today: a tap on a row opens them under it; the next task shows them always */
+  .acts { display: flex; gap: 8px; margin-top: 10px; }
+  .acts button { flex: 1; border: 0; border-radius: 11px; padding: 9px 10px; font: inherit; font-size: 15px; font-weight: 700; color: var(--paper); background: var(--slat); transition: transform .2s var(--ease), opacity .3s var(--ease), background-color .6s var(--ease); }
+  .acts button.go { color: #000; background: var(--amber); }
+  .acts button:active { transform: scale(.96); }
+  .acts button[disabled] { opacity: .5; }
+  .r.open { grid-template-rows: auto auto; }
+  .r .acts { grid-column: 1 / -1; margin: 6px 0 2px; animation: rise .35s var(--ease) both; }
+  .r.skip .at, .r.skip .nm { color: var(--muted); font-weight: 400; text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--muted) 60%, transparent); }
   .empty { margin-top: 14px; font-size: 16px; line-height: 1.4; color: var(--muted); max-width: 34ch; }
   .empty b { color: var(--paper); font-weight: 600; }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; animation: none !important; } }
@@ -40,7 +49,7 @@
 <div id="rows"></div>
 <script>
   // Scheduled tasks from both places: the desktop app (claude.tasks) and claude.ai (claude.cloud), as one departure board.
-  var local = null, cloud = null, nextKey = null, rowsKey = null, lookKey = null;
+  var local = null, cloud = null, nextKey = null, rowsKey = null, lookKey = null, openId = null, busy = {};
   var $ = function (id) { return document.getElementById(id); };
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var hm = function (ms) { return new Date(ms).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }); };
@@ -76,7 +85,17 @@
 
   function allTasks() {
     var a = (local && local.tasks) || [], b = (cloud && cloud.tasks) || [];
-    return a.concat(b).filter(function (x) { return x && x.enabled !== false; });
+    return a.concat(b).filter(function (x) { return x && (x.enabled !== false || x.skipped); });
+  }
+
+  // only a task on claude.ai can be run or paused from here (the desktop app's own tasks have no such switch)
+  var canAct = function (x) { return /^trig_/.test(x.id || ''); };
+  function acts(x) {
+    if (!canAct(x)) return '';
+    var b = busy[x.id];
+    if (x.skipped) return '<div class="acts"><button data-act="unskip" data-id="' + esc(x.id) + '"' + (b ? ' disabled' : '') + '>' + (b ? 'Turning back on…' : 'Undo, run today') + '</button></div>';
+    return '<div class="acts"><button class="go" data-act="run" data-id="' + esc(x.id) + '"' + (b ? ' disabled' : '') + '>' + (b === 'run' ? 'Starting…' : 'Run now') + '</button>'
+      + '<button data-act="skip" data-id="' + esc(x.id) + '"' + (b ? ' disabled' : '') + '>' + (b === 'skip' ? 'Pausing…' : 'Not today') + '</button></div>';
   }
 
   function headHtml(next) {
@@ -85,26 +104,28 @@
       ? '<div class="day">' + esc(wk(next.nextRun) + ' ' + hm(next.nextRun)) + '</div>'
       : '<div class="clock"><div class="grp"><div class="tiles" id="hh"><span class="t"></span><span class="t"></span></div><span class="u">hours</span></div><span class="colon">:</span><div class="grp"><div class="tiles" id="mm"><span class="t"></span><span class="t"></span></div><span class="u">minutes</span></div></div>';
     var sub = 'Next run at ' + hm(next.nextRun) + (hourly(next.cron) ? ' · every hour' : '');
-    return clock + '<div class="name">' + esc(next.name) + '</div><div class="desc">' + esc(next.description || sub) + '</div>';
+    return clock + '<div class="name">' + esc(next.name) + '</div><div class="desc">' + esc(next.description || sub) + '</div>' + acts(next);
   }
 
   function row(x, kind) {
+    if (kind === 'skip') return '<div class="r skip' + (openId === x.id ? ' open' : '') + '" data-row="' + esc(x.id) + '"><span class="at">' + esc(x.nextRun ? hm(x.nextRun) : '') + '</span><span class="nm">' + esc(x.name) + '</span><span class="st">Not today</span>' + (openId === x.id ? acts(x) : '') + '</div>';
     var at = kind === 'done' ? hm(x.lastRun) : sameDay(x.nextRun) ? hm(x.nextRun) : wk(x.nextRun) + ' ' + hm(x.nextRun);
     var m = kind === 'done' ? 0 : minsLeft(x.nextRun);
     var st = kind === 'done' ? (x.lastStatus === 'failed' ? 'Failed' : x.lastStatus === 'running' ? 'Running' : 'Ran')
       : m < 90 ? 'in ' + (m < 60 ? m + 'm' : '1h ' + (m - 60) + 'm') : hourly(x.cron) ? 'hourly' : '';
     var cls = kind === 'done' ? ' done' + (x.lastStatus === 'failed' ? ' bad' : '') : m < 90 ? ' soon' : '';
-    return '<div class="r' + cls + '"><span class="at">' + esc(at) + '</span><span class="nm">' + esc(x.name) + '</span><span class="st">' + esc(st) + '</span></div>';
+    var open = kind !== 'done' && openId === x.id;
+    return '<div class="r' + cls + (open ? ' open' : '') + '" data-row="' + esc(x.id) + '"><span class="at">' + esc(at) + '</span><span class="nm">' + esc(x.name) + '</span><span class="st">' + esc(st) + '</span>' + (open ? acts(x) : '') + '</div>';
   }
 
   function draw() {
     $('now').textContent = hm(Date.now());
     applyLook((cloud && cloud.look) || (local && local.look));
     var now = Date.now(), tasks = allTasks();
-    var upcoming = tasks.filter(function (x) { return x.nextRun && x.nextRun > now - 60000; }).sort(function (a, b) { return a.nextRun - b.nextRun; });
+    var upcoming = tasks.filter(function (x) { return !x.skipped && x.nextRun && x.nextRun > now - 60000; }).sort(function (a, b) { return a.nextRun - b.nextRun; });
     var next = upcoming[0];
     var big = next && !sameDay(next.nextRun) && minsLeft(next.nextRun) >= 12 * 60;
-    var nk = !local && !cloud ? 'wait' : next ? next.id + '|' + next.nextRun + '|' + next.name + '|' + big : 'none';
+    var nk = !local && !cloud ? 'wait' : next ? next.id + '|' + next.nextRun + '|' + next.name + '|' + big + '|' + (busy[next.id] || '') : 'none';
     if (nk !== nextKey) {
       var first = nextKey === null, box = $('next');
       var paint = function () {
@@ -127,11 +148,13 @@
     var today = upcoming.slice(1).filter(function (x) { return sameDay(x.nextRun); });
     var later = upcoming.slice(1).filter(function (x) { return !sameDay(x.nextRun); }).slice(0, 3);
     var done = tasks.filter(function (x) { return sameDay(x.lastRun) && x.lastRun < now; }).sort(function (a, b) { return b.lastRun - a.lastRun; }).slice(0, 4);
-    var rk = JSON.stringify([today, later, done].map(function (l) { return l.map(function (x) { return [x.id, x.name, x.nextRun, x.lastRun, x.lastStatus, minsLeft(x.nextRun || 0) < 90]; }); }));
+    var skipped = tasks.filter(function (x) { return x.skipped; });
+    var rk = openId + '|' + JSON.stringify(busy) + JSON.stringify([today, later, done, skipped].map(function (l) { return l.map(function (x) { return [x.id, x.name, x.nextRun, x.lastRun, x.lastStatus, minsLeft(x.nextRun || 0) < 90]; }); }));
     if (rk !== rowsKey) {
       rowsKey = rk;
       var html = '';
       if (today.length) html += today.map(function (x) { return row(x, 'next'); }).join('');
+      if (skipped.length) html += '<div class="sec">Not today</div>' + skipped.map(function (x) { return row(x, 'skip'); }).join('');
       if (done.length) html += '<div class="sec">Done today</div>' + done.map(function (x) { return row(x, 'done'); }).join('');
       if (later.length) html += '<div class="sec">Next</div>' + later.map(function (x) { return row(x, 'next'); }).join('');
       var l = $('rows');
@@ -142,9 +165,34 @@
       if (l.lastElementChild && l.lastElementChild.className === 'sec') l.lastElementChild.remove();
     }
   }
+  document.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-act]');
+    if (b) {
+      var id = b.getAttribute('data-id'), act = b.getAttribute('data-act');
+      if (busy[id] || !phonebox.claudeTask) return;
+      busy[id] = act;
+      phonebox.claudeTask(id, act);
+      // the button says what it is doing until the next list shows the change (or 15 s pass)
+      setTimeout(function () { if (busy[id] === act) { delete busy[id]; nextKey = rowsKey = null; draw(); } }, 15000);
+      openId = null; nextKey = rowsKey = null; draw();
+      return;
+    }
+    var r = e.target.closest('[data-row]');
+    if (!r) return;
+    var rid = r.getAttribute('data-row'), t = allTasks().filter(function (x) { return x.id === rid; })[0];
+    if (!t || !canAct(t)) return;
+    openId = openId === rid ? null : rid;
+    rowsKey = null; draw();
+  });
   phonebox.on('push', function (items) {
     var a = items && items['claude.tasks'], b = items && items['claude.cloud'];
+    var before = cloud;
     local = a ? a.data : null; cloud = b ? b.data : null;
+    // a new list from the computer settles the buttons that were waiting on it
+    if (cloud !== before) for (var k in busy) {
+      var t = ((cloud && cloud.tasks) || []).filter(function (x) { return x.id === k; })[0];
+      if (!t || (busy[k] === 'skip') === !!t.skipped || busy[k] === 'run' && t.lastRun > Date.now() - 120000) delete busy[k];
+    }
     draw();
   });
   setInterval(draw, 5000);

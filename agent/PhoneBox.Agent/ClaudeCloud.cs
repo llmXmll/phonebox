@@ -5,7 +5,8 @@ using System.Text.RegularExpressions;
 namespace PhoneBox.Agent;
 
 /// <param name="Kind">"cloud" for a scheduled task that runs on claude.ai.</param>
-public sealed record CloudTask(string Id, string Name, string? Cron, bool Enabled, long? NextRun, long? LastRun, string? LastStatus, string Kind = "cloud");
+/// <param name="Skipped">Paused for today from the phone ("Not today"); the agent turns it back on at midnight.</param>
+public sealed record CloudTask(string Id, string Name, string? Cron, bool Enabled, long? NextRun, long? LastRun, string? LastStatus, string Kind = "cloud", bool Skipped = false);
 
 /// <param name="Status">running | waiting | idle | done | failed, from the session's own status.</param>
 /// <param name="Live">The chat was active in the last few minutes.</param>
@@ -16,8 +17,12 @@ public sealed record LiveLine(string Role, string Text, long At);
 
 public sealed record LiveChat(string Id, string Title, string Status, IReadOnlyList<LiveLine> Lines, long Updated);
 
+/// <summary>A heads-up on the phone a few minutes before a task with 🔔 in its name runs, with a Not today button. The
+/// words come from here, so the phone shows them as they are.</summary>
+public sealed record TaskPopup(string Id, string Name, long At, string Text, string Skip, string Ok);
+
 public sealed record CloudSnapshot(
-    IReadOnlyList<CloudTask> Tasks, IReadOnlyList<CloudSession> Sessions, LiveChat? Live, string Status, long Updated);
+    IReadOnlyList<CloudTask> Tasks, IReadOnlyList<CloudSession> Sessions, LiveChat? Live, string Status, long Updated, TaskPopup? Popup = null);
 
 /// <summary>
 /// The Claude dock's cloud side: your scheduled tasks that run on claude.ai (the ones made in the Claude app, Claude Code
@@ -49,6 +54,7 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
     private long _tasksAt;
     private IReadOnlyList<CloudTask> _tasks = [];
     private string? _lastLogged;
+    private readonly SemaphoreSlim _poke = new(0, 1);
 
     private HttpClient? _http;
     internal HttpMessageHandler? HttpHandler { get; init; }
@@ -81,11 +87,15 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
                 // a chat is working: look again soon, so the phone follows it
                 if (_snap.Live is { Status: "running" }) wait = TimeSpan.FromSeconds(8);
                 else if (_snap.Sessions.Any(s => s.Live)) wait = TimeSpan.FromSeconds(20);
+                // a 🔔 task is about to run: look every 30 s, so the heads-up comes on time and goes once it has run
+                var soon = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() + PopupLeadMs + 60_000;
+                if (_snap.Popup is not null || _snap.Tasks.Any(t => t.Name.Contains(Bell, StringComparison.Ordinal) && t.NextRun < soon))
+                    wait = TimeSpan.FromSeconds(Math.Min(wait.TotalSeconds, 30));
                 Publish(_snap);
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { return; }
             catch (Exception e) { log.LogDebug(e, "Claude cloud: reading failed"); }
-            await Task.Delay(wait, ct);
+            await _poke.WaitAsync(wait, ct);
         }
     }
 
@@ -111,6 +121,16 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
             if (code == 200) { _tasks = ParseTriggers(body); _tasksAt = nowMs; }
             else status = "tasks " + code;
         }
+        // "Not today" ends at midnight: turn those tasks back on (also after the computer slept through midnight)
+        var skips = Skips.Load(SkipsPath);
+        foreach (var (id, until) in skips.ToList())
+        {
+            if (until > nowMs) continue;
+            var (ucode, _) = await SendAsync(HttpMethod.Post, "/v1/code/triggers/" + Uri.EscapeDataString(id), """{"enabled":true}""", TriggersBeta, token, org, ct);
+            if (ucode is >= 200 and < 300 or 404) { skips.Remove(id); _tasksAt = 0; log.LogInformation("Claude cloud: a task paused for the day is back on"); }
+        }
+        Skips.Save(SkipsPath, skips);
+        _tasks = _tasks.Select(t => skips.ContainsKey(t.Id) ? t with { Skipped = true } : t).ToList();
 
         var share = config.Get().Claude.ShareConversation;
         var (scode, sbody) = await GetAsync($"/v1/code/sessions?limit={MaxSessions + 4}", SessionsBeta, token, org, ct);
@@ -137,7 +157,7 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
             }
             live = new LiveChat(top.Id, top.Title, top.Status, lines, top.Updated);
         }
-        return Note(new CloudSnapshot(_tasks, sessions, live, status, nowMs));
+        return Note(new CloudSnapshot(_tasks, sessions, live, status, nowMs, PopupFor(_tasks, nowMs)));
     }
 
     /// <summary>Logs a change of status once (never a token or a title).</summary>
@@ -151,11 +171,15 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
         return s;
     }
 
-    private async Task<(int Code, string? Body)> GetAsync(string path, string beta, string token, string? org, CancellationToken ct)
+    private Task<(int Code, string? Body)> GetAsync(string path, string beta, string token, string? org, CancellationToken ct) =>
+        SendAsync(HttpMethod.Get, path, null, beta, token, org, ct);
+
+    private async Task<(int Code, string? Body)> SendAsync(HttpMethod method, string path, string? json, string beta, string token, string? org, CancellationToken ct)
     {
         try
         {
-            using var req = new HttpRequestMessage(HttpMethod.Get, Api + path);
+            using var req = new HttpRequestMessage(method, Api + path);
+            if (json is not null) req.Content = new StringContent(json, System.Text.Encoding.UTF8, "application/json");
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             req.Headers.Add("anthropic-version", "2023-06-01");
             req.Headers.Add("anthropic-beta", beta);
@@ -176,7 +200,7 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
         var look = new { theme = display?.Theme ?? "default", accent = display?.Accent ?? "" };
         var value = JsonSerializer.SerializeToElement(new
         {
-            status = snap.Status, tasks = snap.Tasks, sessions = snap.Sessions, live = snap.Live,
+            status = snap.Status, tasks = snap.Tasks, sessions = snap.Sessions, live = snap.Live, popup = snap.Popup,
             share = config.Get().Claude.ShareConversation, look,
         }, WebJson);
         var text = value.GetRawText();
@@ -284,6 +308,95 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
         view.Messages.Select(m => new LiveLine(m.Role, Clip(m.Text, MaxLineChars) ?? "", m.At))
             .Concat(view.Steps.Select(s => new LiveLine("tool", s.Detail is { Length: > 0 } d ? s.Tool + " · " + d : s.Tool, s.At)))
             .Where(l => l.Text.Length > 0).OrderBy(l => l.At).TakeLast(MaxLines).ToList();
+
+    // ---------- actions from the phone: run a task now, or pause it for today ----------
+
+    /// <summary>Where the agent remembers the tasks it paused for today (task id → when to turn it back on).</summary>
+    internal string SkipsPath { get; init; } = Path.Combine(AppPaths.ConfigDir, "claude-skips.json");
+
+    [GeneratedRegex("^trig_[A-Za-z0-9]{8,64}$")]
+    internal static partial Regex TaskId();
+
+    /// <summary>
+    /// "run" starts a scheduled task now; "skip" pauses it until the next local midnight, then the agent turns it back on;
+    /// "unskip" undoes that. Only a task in the list the agent read is touched. Null when it worked, else what went wrong.
+    /// </summary>
+    public async Task<string?> ActAsync(string? id, string? action, CancellationToken ct, long? nowMs = null)
+    {
+        if (id is null || !TaskId().IsMatch(id) || _tasks.All(t => t.Id != id)) return "not a scheduled task";
+        if (action is not ("run" or "skip" or "unskip")) return "unknown action";
+        var (token, org, problem) = config.Get().Claude.CloudDock ? (ReadSignIn ?? CachedSignIn)() : (null, null, "cloud-off");
+        if (token is null) return problem ?? "signed-out";
+        var path = "/v1/code/triggers/" + Uri.EscapeDataString(id);
+        var now = nowMs ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        int code;
+        if (action == "run") (code, _) = await SendAsync(HttpMethod.Post, path + "/run", "{}", TriggersBeta, token, org, ct);
+        else
+        {
+            var skip = action == "skip";
+            (code, _) = await SendAsync(HttpMethod.Post, path, skip ? """{"enabled":false}""" : """{"enabled":true}""", TriggersBeta, token, org, ct);
+            if (code == 405) (code, _) = await SendAsync(HttpMethod.Patch, path, skip ? """{"enabled":false}""" : """{"enabled":true}""", TriggersBeta, token, org, ct);
+            if (code is >= 200 and < 300)
+            {
+                var skips = Skips.Load(SkipsPath);
+                if (skip) skips[id] = NextMidnight(now); else skips.Remove(id);
+                Skips.Save(SkipsPath, skips);
+            }
+        }
+        log.LogInformation("Claude cloud: {Action} a scheduled task: {Code}", action, code);
+        if (code is < 200 or >= 300) return "claude.ai answered " + code;
+        _tasksAt = 0;
+        try { if (_poke.CurrentCount == 0) _poke.Release(); } catch (SemaphoreFullException) { } // read the list again now, so the phone shows the change
+        return null;
+    }
+
+    internal const string Bell = "🔔";
+    internal const long PopupLeadMs = 5 * 60_000;
+
+    /// <summary>The heads-up for the first task marked with 🔔 that runs in the next 5 minutes, or null.</summary>
+    internal static TaskPopup? PopupFor(IReadOnlyList<CloudTask> tasks, long nowMs)
+    {
+        var t = tasks.Where(x => x.Enabled && !x.Skipped && x.Name.Contains(Bell, StringComparison.Ordinal)
+                && x.NextRun is { } n && n > nowMs && n - nowMs <= PopupLeadMs)
+            .OrderBy(x => x.NextRun).FirstOrDefault();
+        if (t is null) return null;
+        var name = t.Name.Replace(Bell, "", StringComparison.Ordinal).Trim();
+        var mins = Math.Max(1, (int)Math.Round((t.NextRun!.Value - nowMs) / 60_000.0));
+        return new TaskPopup(t.Id, name, t.NextRun.Value, $"Runs in {mins} min. Skip it for today?", "Not today", "Let it run");
+    }
+
+    /// <summary>The next local midnight after <paramref name="nowMs"/>, in milliseconds.</summary>
+    internal static long NextMidnight(long nowMs)
+    {
+        var local = DateTimeOffset.FromUnixTimeMilliseconds(nowMs).ToLocalTime();
+        var midnight = new DateTime(local.Year, local.Month, local.Day, 0, 0, 0, DateTimeKind.Local).AddDays(1);
+        return new DateTimeOffset(midnight).ToUnixTimeMilliseconds();
+    }
+
+    internal static class Skips
+    {
+        public static Dictionary<string, long> Load(string path)
+        {
+            try
+            {
+                if (File.Exists(path) && JsonSerializer.Deserialize<Dictionary<string, long>>(File.ReadAllText(path)) is { } d)
+                    return d.Where(kv => TaskId().IsMatch(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException) { }
+            return [];
+        }
+
+        public static void Save(string path, Dictionary<string, long> skips)
+        {
+            try
+            {
+                if (skips.Count == 0) { if (File.Exists(path)) File.Delete(path); return; }
+                Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+                File.WriteAllText(path, JsonSerializer.Serialize(skips));
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+    }
 
     // ---------- the sign-in ----------
 
