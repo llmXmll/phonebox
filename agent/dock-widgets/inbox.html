@@ -9,21 +9,21 @@
   .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); animation: rise .5s var(--ease) both; }
   .grp + .row { border-top: 0; }
   .row:active { opacity: .6; }
-  .row.on { background: var(--card); border-radius: 12px; margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-top-color: transparent; }
-  .row.on + .row { border-top-color: transparent; }
-  .row .who { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .row .what { font-size: 14.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
-  .row .why { font-size: 13px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; opacity: .8; }
+  .row.sel { background: var(--card); border-radius: 12px; margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-top-color: transparent; }
+  .row.sel + .row { border-top-color: transparent; }
+  .row .who { font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+  .row .what { font-size: 14.5px; line-height: 1.35; color: var(--sub); overflow-wrap: anywhere; margin-top: 2px; }
+  .row .why { font-size: 13px; color: var(--sub); overflow-wrap: anywhere; margin-top: 2px; opacity: .8; }
   .row .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); }
   .row .tag.ok { color: var(--ink); }
   .m-hd { flex: none; display: flex; align-items: baseline; gap: 10px; }
   .back { flex: none; font: inherit; font-size: 15px; color: var(--sub); background: none; border: 0; padding: 0 4px 0 0; }
-  .m-from { font-size: 20px; font-weight: 650; letter-spacing: -.01em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .m-subj { flex: none; margin-top: 4px; font-size: 15px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-from { font-size: 20px; font-weight: 650; letter-spacing: -.01em; min-width: 0; overflow-wrap: anywhere; }
+  .m-subj { flex: none; margin-top: 4px; font-size: 15px; line-height: 1.35; color: var(--sub); overflow-wrap: anywhere; }
   .m-sum { flex: none; margin-top: 10px; font-size: 16px; line-height: 1.4; }
   .m-step { flex: none; margin-top: 6px; font-size: 14.5px; color: var(--sub); }
   .m-step::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin: 0 8px 2px 0; }
-  .m-to { flex: none; margin-top: 12px; font-size: 13.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-to { flex: none; margin-top: 12px; font-size: 13.5px; color: var(--sub); overflow-wrap: anywhere; }
   .m-to b { color: var(--ink); font-weight: 600; }
   .draft { flex: 1; min-height: 60px; margin: 6px 0 12px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
     font-size: 15.5px; line-height: 1.45; white-space: pre-wrap; overflow-y: auto; scrollbar-width: none; }
@@ -60,8 +60,8 @@
     if (k === key) return;
     key = k;
     var list = items();
-    if (!box) { $('list').innerHTML = '<p class="hint" style="margin-top:4px">The <b>Admin Chat reader</b> brings your inbox here after the evening triage.</p>'; $('mail').innerHTML = ''; return; }
-    if (!list.length) { $('list').innerHTML = '<p class="hint" style="margin-top:4px">Inbox zero. Nothing needs you.</p>'; $('mail').innerHTML = ''; return; }
+    if (!box) { $('list').innerHTML = '<p class="hint" style="margin-top:4px">Arrives after the evening triage.</p>'; $('mail').innerHTML = ''; return; }
+    if (!list.length) { $('list').innerHTML = '<p class="hint" style="margin-top:4px">Inbox zero.</p>'; $('mail').innerHTML = ''; return; }
     if (pick && !list.some(function (m) { return m.id === pick; })) pick = null;
     if (!pick && !narrow) pick = list[0].id;
     var html = '';
@@ -71,7 +71,7 @@
       html += '<div class="grp">' + esc(b[1]) + ' · ' + rows.length + '</div>';
       rows.forEach(function (m, i) {
         var s = state(m), tag = s === 'sent' ? '<span class="tag ok">Sent</span>' : m.draftId ? '<span class="tag">Draft</span>' : '';
-        html += '<div class="row' + (m.id === pick && !narrow ? ' on' : '') + '" data-id="' + esc(m.id) + '" style="animation-delay:' + (i * .03) + 's">'
+        html += '<div class="row' + (m.id === pick && !narrow ? ' sel' : '') + '" data-id="' + esc(m.id) + '" style="animation-delay:' + (i * .03) + 's">'
           + '<span class="mark' + (m.draftId && s !== 'sent' ? ' ring' : '') + '"></span><span style="min-width:0"><div class="who">' + esc(m.from || first(m.to) || 'Someone')
           + '</div><div class="what">' + esc(m.action || m.summary || m.subject || '') + '</div>' + (m.why && +m.top >= 1 && +m.top <= 3 ? '<div class="why">' + esc(m.why) + '</div>' : '') + '</span>' + tag + '</div>';
       });
@@ -94,8 +94,8 @@
       + (m.summary ? '<div class="m-sum">' + esc(m.summary) + '</div>' : '')
       + (m.step && s !== 'sent' ? '<div class="m-step">' + esc(m.step) + '</div>' : '')
       + to
-      + (m.draftId ? '<div class="draft">' + esc(m.draftText || 'Claude drafted a reply. Its text did not come along: open it in Gmail.') + '</div>'
-        : '<div class="draft none">No draft for this one. ' + esc(m.reply || 'Reply in Gmail.') + '</div>')
+      + (m.draftId ? '<div class="draft">' + esc(m.draftText || 'Draft is in Gmail.') + '</div>'
+        : '<div class="draft none">' + esc(m.reply || 'No draft. Reply in Gmail.') + '</div>')
       + foot;
   }
   document.addEventListener('click', function (e) {

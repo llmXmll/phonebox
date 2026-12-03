@@ -25,9 +25,9 @@
   .g:nth-child(2) { animation-delay: .2s; } .g:nth-child(3) { animation-delay: .25s; } .g:nth-child(4) { animation-delay: .3s; }
   .g:active { opacity: .6; }
   .g .k { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
-  .g .v { margin-top: 6px; font-size: clamp(22px, 7vmin, 34px); font-weight: 300; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g .v { margin-top: 6px; font-size: clamp(22px, 7vmin, 34px); font-weight: 300; letter-spacing: -.02em; line-height: 1.12; font-variant-numeric: tabular-nums; white-space: nowrap; }
   .g .v small { font-size: .5em; color: var(--sub); font-weight: 500; letter-spacing: 0; margin-left: 4px; }
-  .g .t { margin-top: 5px; font-size: 14px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g .t { margin-top: 6px; font-size: 14px; line-height: 1.3; color: var(--sub); overflow-wrap: anywhere; }
   .g.hot .v::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 .5em 6px; border-radius: 50%; background: var(--acc); vertical-align: middle; animation: pulse 1.6s var(--ease) infinite alternate; }
   @keyframes pulse { to { opacity: .3; } }
 </style>
@@ -87,6 +87,7 @@
     var hi = dd && dd.temperature_2m_max ? Math.round(dd.temperature_2m_max[0]) : null, lo = dd && dd.temperature_2m_min ? Math.round(dd.temperature_2m_min[0]) : null;
     $('wx').innerHTML = '<b>' + Math.round(c.temperature_2m) + '°</b> ' + esc(WX[c.weather_code] || '') + (hi != null ? ' · ' + hi + '° / ' + lo + '°' : '');
   }
+  function first(s) { return String(s || '').split(/[<,]/)[0].trim(); }
   function data(k) { var it = push[k]; return it && it.data && typeof it.data === 'object' ? it.data : null; }
   function until(ms) { var m = Math.round((ms - Date.now()) / 60000); return m <= 0 ? 'now' : m < 60 ? 'in ' + m + 'm' : m < 24 * 60 ? 'in ' + Math.floor(m / 60) + 'h ' + (m % 60 ? m % 60 + 'm' : '') : hm(ms); }
   function glance() {
@@ -108,13 +109,13 @@
     var live = cloud && (cloud.sessions || []).filter(function (s) { return s.live; })[0];
     var g = [];
     g.push(next ? { k: next.at <= now ? 'Now' : 'Next', v: next.at <= now ? 'On' : until(next.at).replace('in ', ''), t: next.name, page: next.page, hot: next.at - now < 15 * 60e3 }
-      : { k: 'Next', v: 'Free', t: 'Nothing in the next 24 hours', page: 'My day' });
-    g.push(mails ? { k: 'Inbox', v: today.length + (drafts ? '<small>' + drafts + ' drafted</small>' : ''), t: today.length ? (today[0].from || '') + (today[0].action ? ': ' + today[0].action : '') : 'Nothing needs you', page: 'Inbox', hot: today.length > 0, raw: 1 }
-      : { k: 'Inbox', v: '–', t: 'After the evening triage', page: 'Inbox' });
+      : { k: 'Next', v: 'Free', t: 'Nothing today', page: 'My day' });
+    g.push(mails ? { k: 'Inbox', v: today.length + (drafts ? '<small>' + drafts + ' drafted</small>' : ''), t: today.length ? first(today[0].from) : 'All clear', page: 'Inbox', hot: today.length > 0, raw: 1 }
+      : { k: 'Inbox', v: '–', t: 'After triage', page: 'Inbox' });
     g.push(me ? { k: 'For you', v: esc(me.open || 0) + (team.review ? '<small>' + esc(team.review) + ' to sort</small>' : ''), t: me.top && me.top[0] ? me.top[0].title || me.top[0] : 'All clear', page: 'Team board', raw: 1, hot: (team.flags || []).length > 0 }
       : { k: 'For you', v: '–', t: 'The team board', page: 'Team board' });
     g.push(live ? { k: 'Claude', v: live.status === 'running' ? 'Working' : 'Live', t: live.title, page: 'Claude live', hot: live.status === 'running' }
-      : { k: 'Claude', v: cloud && cloud.tasks ? String(cloud.tasks.filter(function (t) { return t.enabled && t.nextRun && sameDay(t.nextRun); }).length) + '<small>tasks today</small>' : '–', t: 'Quiet right now', page: 'Claude live', raw: 1 });
+      : { k: 'Claude', v: cloud && cloud.tasks ? String(cloud.tasks.filter(function (t) { return t.enabled && t.nextRun && sameDay(t.nextRun); }).length) + '<small>tasks today</small>' : '–', t: 'Quiet', page: 'Claude live', raw: 1 });
     var k = JSON.stringify(g);
     if (k === gkey) return;
     gkey = k;
