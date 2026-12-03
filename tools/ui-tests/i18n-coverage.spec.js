@@ -8,7 +8,7 @@ const path = require('path');
 // Names the demo config carries, so they are data rather than interface text. Read from the demo server so the list
 // stays right when the sample config changes.
 const DEMO_NAMES = [
-  '🏠 Home', '🧭 Dashboard', '✳️ AI quotas', 'Claude dock', 'My day', 'Claude live', 'Team board', '🗓️ My day', '💬 Claude live', '📋 Team board', '🤖 Sessions', '📊 System', '⚙️ Processes', '🎛️ Shortcuts',
+  '🏠 Home', '🧭 Dashboard', '✳️ AI quotas', 'Claude dock', 'My day', 'Claude live', 'Team board', '🗓️ My day', '💬 Claude live', '📋 Team board', 'Inbox', '📬 Inbox', '🤖 Sessions', '📊 System', '⚙️ Processes', '🎛️ Shortcuts',
   '🎵 Music', '🎯 Status', '🌅 Ambient', '🌍 World', '✅ Daily', '💱 Markets', '📡 Feeds', '🍅 Focus',
   '🫁 Calm', '🕰️ Clock', '⚡ Automation', '🗓️ Planner', '🛏️ Nightstand', '🏖️ Weekend', '🎧 Deep work',
   '🧭 CodexBar', '🛠️ DevOps', '🎛️ Audio deck', '🎛️ Streaming deck', '🎛️ Meeting deck',

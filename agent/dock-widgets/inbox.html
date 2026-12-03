@@ -1,0 +1,119 @@
+<style>
+  #app { flex: 1; min-height: 0; display: flex; gap: 16px; margin-top: 10px; }
+  #list { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: none; }
+  #list::-webkit-scrollbar { display: none; }
+  #mail { flex: 1.3; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+  .narrow #mail { display: none; } .narrow.open #list { display: none; } .narrow.open #mail { display: flex; }
+  .grp { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); margin: 12px 0 2px; }
+  .grp:first-child { margin-top: 0; }
+  .row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 12px; align-items: center; padding: 11px 0; border-top: 1px solid var(--line); animation: rise .5s var(--ease) both; }
+  .grp + .row { border-top: 0; }
+  .row:active { opacity: .6; }
+  .row.on { background: var(--card); border-radius: 12px; margin: 0 -10px; padding-left: 10px; padding-right: 10px; border-top-color: transparent; }
+  .row.on + .row { border-top-color: transparent; }
+  .row .who { font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .row .what { font-size: 14.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+  .row .tag { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--sub); }
+  .row .tag.ok { color: var(--ink); }
+  .m-hd { flex: none; display: flex; align-items: baseline; gap: 10px; }
+  .back { flex: none; font: inherit; font-size: 15px; color: var(--sub); background: none; border: 0; padding: 0 4px 0 0; }
+  .m-from { font-size: 20px; font-weight: 650; letter-spacing: -.01em; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-subj { flex: none; margin-top: 4px; font-size: 15px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-sum { flex: none; margin-top: 10px; font-size: 16px; line-height: 1.4; }
+  .m-step { flex: none; margin-top: 6px; font-size: 14.5px; color: var(--sub); }
+  .m-step::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin: 0 8px 2px 0; }
+  .m-to { flex: none; margin-top: 12px; font-size: 13.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .m-to b { color: var(--ink); font-weight: 600; }
+  .draft { flex: 1; min-height: 60px; margin: 6px 0 12px; padding: 12px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+    font-size: 15.5px; line-height: 1.45; white-space: pre-wrap; overflow-y: auto; scrollbar-width: none; }
+  .draft::-webkit-scrollbar { display: none; }
+  .draft.none { color: var(--sub); }
+  .btn.main.arm { animation: arm 1s var(--ease) infinite alternate; }
+  @keyframes arm { to { opacity: .72; } }
+  .done { flex: none; height: 42px; display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 15.5px; font-weight: 600; }
+  .done i { width: 8px; height: 8px; border-radius: 50%; background: var(--acc); }
+</style>
+<div class="hd"><span class="ttl">Inbox</span><span class="aux" id="ago"></span></div>
+<div id="app"><div id="list"><p class="hint" style="margin-top:4px">Waiting for your inbox</p></div><div id="mail"></div></div>
+<script>
+  // The evening inbox triage, as the Admin Chat reader puts it in the push store (inbox.triage):
+  // { updated, lastRun, items: [{ id (Gmail thread), from, subject, summary, action, bucket (today|week|waiting), due,
+  //   reply, step, draftId, draftText, to, cc }] }. Tap a mail to read it and the reply Claude drafted; Send asks twice,
+  // then the agent starts the "Phonebox inbox send" task, which sends that draft as written. inbox.sent says what went.
+  var box = null, sent = {}, look = null, pick = null, armed = 0, armTimer = 0, asked = {}, key = null;
+  var BUCKETS = [['today', 'Today'], ['week', 'This week'], ['waiting', 'Waiting on others']];
+  var first = function (s) { return String(s || '').split(/[<,]/)[0].trim(); };
+  function items() { return box && Array.isArray(box.items) ? box.items : []; }
+  function draw() {
+    applyLook(look);
+    var app = $('app'), narrow = app.clientWidth < 560;
+    document.body.classList.toggle('narrow', narrow);
+    document.body.classList.toggle('open', !!pick);
+    $('ago').textContent = box && box.updated ? (items().length + ' open · ' + ago(box.updated) + ' ago') : '';
+    var k = JSON.stringify([box, sent, pick, armed, narrow, asked]);
+    if (k === key) return;
+    key = k;
+    var list = items();
+    if (!box) { $('list').innerHTML = '<p class="hint" style="margin-top:4px">The <b>Admin Chat reader</b> brings your inbox here after the evening triage.</p>'; $('mail').innerHTML = ''; return; }
+    if (!list.length) { $('list').innerHTML = '<p class="hint" style="margin-top:4px">Inbox zero. Nothing needs you.</p>'; $('mail').innerHTML = ''; return; }
+    if (pick && !list.some(function (m) { return m.id === pick; })) pick = null;
+    if (!pick && !narrow) pick = list[0].id;
+    var html = '';
+    BUCKETS.forEach(function (b) {
+      var rows = list.filter(function (m) { return (m.bucket || 'today') === b[0]; });
+      if (!rows.length) return;
+      html += '<div class="grp">' + esc(b[1]) + ' · ' + rows.length + '</div>';
+      rows.forEach(function (m, i) {
+        var s = state(m), tag = s === 'sent' ? '<span class="tag ok">Sent</span>' : m.draftId ? '<span class="tag">Draft</span>' : '';
+        html += '<div class="row' + (m.id === pick && !narrow ? ' on' : '') + '" data-id="' + esc(m.id) + '" style="animation-delay:' + (i * .03) + 's">'
+          + '<span class="mark' + (m.draftId && s !== 'sent' ? ' ring' : '') + '"></span><span style="min-width:0"><div class="who">' + esc(m.from || first(m.to) || 'Someone')
+          + '</div><div class="what">' + esc(m.action || m.summary || m.subject || '') + '</div></span>' + tag + '</div>';
+      });
+    });
+    $('list').innerHTML = html;
+    drawMail(list.filter(function (m) { return m.id === pick; })[0], narrow);
+  }
+  function state(m) { return sent[m.id] ? 'sent' : asked[m.id] ? 'sending' : ''; }
+  function drawMail(m, narrow) {
+    if (!m) { $('mail').innerHTML = ''; return; }
+    var s = state(m), to = m.to ? '<div class="m-to">To <b>' + esc(m.to) + '</b>' + (m.cc ? ' · cc ' + esc(m.cc) : '') + '</div>' : '';
+    var foot;
+    if (s === 'sent') foot = '<div class="done"><i></i>Sent</div>';
+    else if (s === 'sending') foot = '<div class="done">Sending…</div>';
+    else if (m.draftId) foot = '<div class="btns">' + (narrow ? '<button class="btn" data-act="back">Back</button>' : '')
+      + '<button class="btn main' + (armed ? ' arm' : '') + '" data-act="send">' + (armed ? 'Tap again to send' : 'Send reply') + '</button></div>';
+    else foot = narrow ? '<div class="btns"><button class="btn" data-act="back">Back</button></div>' : '';
+    $('mail').innerHTML = '<div class="m-hd">' + (narrow ? '<button class="back" data-act="back">‹</button>' : '') + '<span class="m-from">' + esc(m.from || 'Mail') + '</span></div>'
+      + (m.subject ? '<div class="m-subj">' + esc(m.subject) + '</div>' : '')
+      + (m.summary ? '<div class="m-sum">' + esc(m.summary) + '</div>' : '')
+      + (m.step && s !== 'sent' ? '<div class="m-step">' + esc(m.step) + '</div>' : '')
+      + to
+      + (m.draftId ? '<div class="draft">' + esc(m.draftText || 'Claude drafted a reply. Its text did not come along: open it in Gmail.') + '</div>'
+        : '<div class="draft none">No draft for this one. ' + esc(m.reply || 'Reply in Gmail.') + '</div>')
+      + foot;
+  }
+  document.addEventListener('click', function (e) {
+    var row = e.target.closest('.row'), act = e.target.closest('[data-act]');
+    if (row) { pick = row.dataset.id; disarm(); draw(); return; }
+    if (!act) return;
+    if (act.dataset.act === 'back') { pick = null; disarm(); draw(); return; }
+    if (act.dataset.act === 'send' && pick) {
+      if (!armed) { armed = 1; clearTimeout(armTimer); armTimer = setTimeout(function () { disarm(); draw(); }, 4000); draw(); return; }
+      disarm();
+      asked[pick] = Date.now();
+      phonebox.inboxSend(pick);
+      draw();
+    }
+  });
+  function disarm() { armed = 0; clearTimeout(armTimer); }
+  phonebox.on('push', function (all) {
+    var t = all && all['inbox.triage'], s = all && all['inbox.sent'], c = all && all['claude.cloud'];
+    box = t && t.data && typeof t.data === 'object' ? t.data : null;
+    sent = s && s.data && typeof s.data === 'object' ? s.data : {};
+    look = c && c.data ? c.data.look : look;
+    draw();
+  });
+  // a send that the agent refused (or that never reached it) comes back to Send after a minute
+  setInterval(function () { var now = Date.now(); for (var id in asked) if (!sent[id] && now - asked[id] > 60000) delete asked[id]; draw(); }, 15000);
+  addEventListener('resize', function () { key = null; draw(); });
+</script>

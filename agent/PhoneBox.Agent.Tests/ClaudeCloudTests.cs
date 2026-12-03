@@ -219,4 +219,41 @@ public sealed class ClaudeCloudTests : IDisposable
         Assert.Contains(api.Calls, c => c == """POST /v1/code/triggers/trig_01XBXkgoRL9X8yzm {"enabled":true}""");
         Assert.False(File.Exists(skips));
     }
+
+    private sealed class InboxApi : HttpMessageHandler
+    {
+        public readonly List<string> Calls = [];
+        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+        {
+            var body = request.Content is null ? "" : request.Content.ReadAsStringAsync(ct).Result;
+            Calls.Add(request.Method + " " + request.RequestUri!.PathAndQuery + " " + body);
+            var json = request.RequestUri.AbsolutePath == "/v1/code/triggers"
+                ? """{"data":[{"id":"trig_01SENDSENDSEND0","name":"Phonebox inbox send","enabled":true}]}"""
+                : request.RequestUri.AbsolutePath.StartsWith("/v1/code/sessions") ? """{"data":[]}""" : "{}";
+            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK) { Content = new StringContent(json) });
+        }
+    }
+
+    [Fact]
+    public async Task Inbox_send_starts_the_send_task_only_for_a_drafted_mail_on_the_page_and_once()
+    {
+        var api = new InboxApi();
+        using var push = new PushStore(NullLogger<PushStore>.Instance, Path.Combine(_dir, "push.json"));
+        push.Set(ClaudeCloud.InboxKey, System.Text.Json.JsonDocument.Parse(
+            """{"items":[{"id":"19abc0001122","from":"Mara","draftId":"r-12345678"},{"id":"19abc0009999","from":"Jay"}]}""").RootElement.Clone(), null);
+        var cloud = new ClaudeCloud(NullLogger<ClaudeCloud>.Instance, new ConfigStore(Path.Combine(_dir, "config.json")), push)
+        {
+            HttpHandler = api, ReadSignIn = () => ("token", "org", null), SkipsPath = Path.Combine(_dir, "claude-skips.json"),
+        };
+        var now = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        await cloud.TickAsync(now, CancellationToken.None);
+
+        Assert.Equal("not a mail", await cloud.SendInboxAsync("../etc", CancellationToken.None));
+        Assert.Equal("no draft for this mail", await cloud.SendInboxAsync("19abc0009999", CancellationToken.None));
+        Assert.Equal("no draft for this mail", await cloud.SendInboxAsync("19abcSOMEONE", CancellationToken.None));
+        Assert.Null(await cloud.SendInboxAsync("19abc0001122", CancellationToken.None, now));
+        Assert.Contains(api.Calls, c => c == """POST /v1/code/triggers/trig_01SENDSENDSEND0/run {"text":"SEND thread=19abc0001122 draft=r-12345678"}""");
+        Assert.Equal("already sent", await cloud.SendInboxAsync("19abc0001122", CancellationToken.None, now + 60_000));
+        Assert.True(push.Get(ClaudeCloud.InboxSentKey)!.Data.TryGetProperty("19abc0001122", out _));
+    }
 }

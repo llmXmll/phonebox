@@ -2,6 +2,14 @@
 
 ## Unreleased
 
+- **New Home page**: the time as big as the page allows (each digit rolls in), the date and the weather, a line for how
+  far the day has gone, and four glances you can tap: what is next (calendar or a Claude task), the inbox, your team
+  board queue and Claude. The song and the usage ring sit beside it. Re-apply the Home template to get it.
+- **Inbox page** (template **Inbox**): the evening inbox triage on the phone. Each mail with who sent it, what to do and
+  the reply Claude drafted; **Send reply** asks twice, then the agent starts the claude.ai task **Phonebox inbox send**,
+  which sends that draft as written from Gmail after checking it is still open on the Daher Inbox Triage page. The agent
+  sends nothing itself and takes only a thread id from the list it holds (`inbox.triage` in the push store, put there by
+  the Admin Chat reader), each at most once in 10 minutes (`POST /api/inbox/send?thread=`; `inbox.sent` says what went).
 - **Claude dock**, cloud side: scheduled tasks that run on claude.ai (made in the Claude app, Claude Code on the web or a
   project) now show next to the desktop app's, so the board says what runs today and when. The page has two new
   widgets: **Today on Claude** (the next run with a countdown, the rest of today, what already ran today with its

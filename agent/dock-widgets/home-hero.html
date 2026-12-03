@@ -1,0 +1,113 @@
+<style>
+  #hero { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: space-between; }
+  .hi { font-size: 12px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); animation: rise .7s var(--ease) both; }
+  .time { display: flex; align-items: flex-start; margin-top: 2px; font-size: clamp(64px, 30vmin, 188px); font-weight: 200; line-height: .9; letter-spacing: -.055em;
+    font-variant-numeric: tabular-nums; animation: rise .8s var(--ease) both .05s; }
+  .time .d { display: inline-block; position: relative; overflow: hidden; height: .9em; }
+  .time .d span { display: block; }
+  .time .d.roll span { animation: roll .7s var(--ease) both; }
+  @keyframes roll { from { transform: translateY(-100%); opacity: 0; } to { transform: none; opacity: 1; } }
+  .time .c { opacity: .35; margin: 0 .02em; }
+  .time .ap { font-size: .18em; font-weight: 500; letter-spacing: .02em; margin: .3em 0 0 .4em; color: var(--sub); }
+  .sub { display: flex; gap: 14px; align-items: baseline; margin-top: 8px; font-size: clamp(15px, 4.6vmin, 21px); color: var(--sub); animation: rise .8s var(--ease) both .1s; }
+  .sub b { color: var(--ink); font-weight: 500; }
+  .sub .wx { white-space: nowrap; }
+  .day { position: relative; height: 2px; margin: 16px 0 0; background: var(--raise); border-radius: 1px; animation: rise .8s var(--ease) both .15s; }
+  .day i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--ink); border-radius: 1px; transition: width 1.2s var(--ease); }
+  .day em { position: absolute; top: -3px; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--acc); transition: left 1.2s var(--ease); }
+  .glance { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); margin-top: 16px; }
+  .g { min-width: 0; padding: 0 14px; border-left: 1px solid var(--line); animation: rise .7s var(--ease) both; }
+  .g:first-child { padding-left: 0; border-left: 0; }
+  .g:nth-child(2) { animation-delay: .2s; } .g:nth-child(3) { animation-delay: .25s; } .g:nth-child(4) { animation-delay: .3s; }
+  .g:active { opacity: .6; }
+  .g .k { font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--sub); }
+  .g .v { margin-top: 6px; font-size: clamp(22px, 7vmin, 34px); font-weight: 300; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g .v small { font-size: .5em; color: var(--sub); font-weight: 500; letter-spacing: 0; margin-left: 4px; }
+  .g .t { margin-top: 5px; font-size: 14px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .g.hot .v::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 0 .5em 6px; border-radius: 50%; background: var(--acc); vertical-align: middle; animation: pulse 1.6s var(--ease) infinite alternate; }
+  @keyframes pulse { to { opacity: .3; } }
+</style>
+<div id="hero">
+  <div>
+    <div class="hi" id="hi"></div>
+    <div class="time" id="time"></div>
+    <div class="sub"><span id="date"></span><span class="wx" id="wx"></span></div>
+    <div class="day" id="day"><i></i><em></em></div>
+  </div>
+  <div class="glance" id="glance"></div>
+</div>
+<script>
+  // Home: the time as big as the page allows (each digit rolls in when it changes), the date and the weather, how far
+  // the day has gone, and four glances: what is next (calendar or a Claude task), the inbox, the team board and Claude.
+  // Tapping a glance opens its page when you have one with that name.
+  var cal = null, wx = null, push = {}, look = null, shown = '', gkey = null;
+  var NAME = 'Apurv';
+  var WX = { 0: 'Clear', 1: 'Mostly clear', 2: 'Partly cloudy', 3: 'Cloudy', 45: 'Fog', 48: 'Fog', 51: 'Drizzle', 53: 'Drizzle', 55: 'Drizzle',
+    61: 'Rain', 63: 'Rain', 65: 'Heavy rain', 71: 'Snow', 73: 'Snow', 75: 'Snow', 80: 'Showers', 81: 'Showers', 82: 'Showers', 95: 'Storm', 96: 'Storm', 99: 'Storm' };
+  function greet(h) { return h < 5 ? 'Late night' : h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : h < 21 ? 'Good evening' : 'Good night'; }
+  function clock() {
+    var d = new Date(), h = d.getHours(), m = d.getMinutes();
+    var h12 = /am|pm/i.test(new Date(2020, 0, 1, 13).toLocaleTimeString([], { hour: 'numeric' }));
+    var hh = h12 ? (h % 12 || 12) : h, s = (h12 ? String(hh) : String(hh).padStart(2, '0')) + ':' + String(m).padStart(2, '0');
+    if (s !== shown) {
+      var old = shown; shown = s;
+      $('time').innerHTML = s.split('').map(function (c, i) {
+        if (c === ':') return '<span class="c">:</span>';
+        return '<span class="d' + (old && old[i] !== c ? ' roll' : '') + '"><span>' + c + '</span></span>';
+      }).join('') + (h12 ? '<span class="ap">' + (h < 12 ? 'AM' : 'PM') + '</span>' : '');
+      $('hi').textContent = greet(h) + ', ' + NAME;
+      $('date').innerHTML = '<b>' + esc(d.toLocaleDateString([], { weekday: 'long' })) + '</b> ' + esc(d.toLocaleDateString([], { day: 'numeric', month: 'long' }));
+    }
+    // the day from 7 AM to midnight
+    var p = Math.max(0, Math.min(1, (h * 60 + m - 420) / (17 * 60)));
+    $('day').firstChild.style.width = (p * 100) + '%';
+    $('day').lastChild.style.left = (p * 100) + '%';
+  }
+  function weather() {
+    var c = wx && wx.current, dd = wx && wx.daily;
+    if (!c) { $('wx').textContent = ''; return; }
+    var hi = dd && dd.temperature_2m_max ? Math.round(dd.temperature_2m_max[0]) : null, lo = dd && dd.temperature_2m_min ? Math.round(dd.temperature_2m_min[0]) : null;
+    $('wx').innerHTML = '<b>' + Math.round(c.temperature_2m) + '°</b> ' + esc(WX[c.weather_code] || '') + (hi != null ? ' · ' + hi + '° / ' + lo + '°' : '');
+  }
+  function data(k) { var it = push[k]; return it && it.data && typeof it.data === 'object' ? it.data : null; }
+  function until(ms) { var m = Math.round((ms - Date.now()) / 60000); return m <= 0 ? 'now' : m < 60 ? 'in ' + m + 'm' : m < 24 * 60 ? 'in ' + Math.floor(m / 60) + 'h ' + (m % 60 ? m % 60 + 'm' : '') : hm(ms); }
+  function glance() {
+    applyLook(look || (data('claude.cloud') || {}).look);
+    var now = Date.now(), next = null;
+    ((cal && cal.events) || []).forEach(function (e) {
+      if (e.allDay || !(e.end > now) || e.start > now + 24 * 3600e3) return;
+      if (!next || e.start < next.at) next = { at: e.start, end: e.end, name: e.title, page: 'My day' };
+    });
+    var cloud = data('claude.cloud');
+    ((cloud && cloud.tasks) || []).forEach(function (t) {
+      if (!t.enabled || t.skipped || !t.nextRun || t.nextRun < now || t.nextRun > now + 24 * 3600e3) return;
+      if (!next || t.nextRun < next.at) next = { at: t.nextRun, name: t.name.replace(/🔔/g, '').trim(), page: 'My day', task: 1 };
+    });
+    var box = data('inbox.triage'), mails = box && Array.isArray(box.items) ? box.items : null, sent = data('inbox.sent') || {};
+    var today = mails ? mails.filter(function (x) { return (x.bucket || 'today') === 'today' && !sent[x.id]; }) : [];
+    var drafts = today.filter(function (x) { return x.draftId; }).length;
+    var team = data('team.board'), me = team && team.me;
+    var live = cloud && (cloud.sessions || []).filter(function (s) { return s.live; })[0];
+    var g = [];
+    g.push(next ? { k: next.at <= now ? 'Now' : 'Next', v: next.at <= now ? 'On' : until(next.at).replace('in ', ''), t: next.name, page: next.page, hot: next.at - now < 15 * 60e3 }
+      : { k: 'Next', v: 'Free', t: 'Nothing in the next 24 hours', page: 'My day' });
+    g.push(mails ? { k: 'Inbox', v: today.length + (drafts ? '<small>' + drafts + ' drafted</small>' : ''), t: today.length ? (today[0].from || '') + (today[0].action ? ': ' + today[0].action : '') : 'Nothing needs you', page: 'Inbox', hot: today.length > 0, raw: 1 }
+      : { k: 'Inbox', v: '–', t: 'After the evening triage', page: 'Inbox' });
+    g.push(me ? { k: 'For you', v: esc(me.open || 0) + (team.review ? '<small>' + esc(team.review) + ' to sort</small>' : ''), t: me.top && me.top[0] ? me.top[0].title || me.top[0] : 'All clear', page: 'Team board', raw: 1, hot: (team.flags || []).length > 0 }
+      : { k: 'For you', v: '–', t: 'The team board', page: 'Team board' });
+    g.push(live ? { k: 'Claude', v: live.status === 'running' ? 'Working' : 'Live', t: live.title, page: 'Claude live', hot: live.status === 'running' }
+      : { k: 'Claude', v: cloud && cloud.tasks ? String(cloud.tasks.filter(function (t) { return t.enabled && t.nextRun && sameDay(t.nextRun); }).length) + '<small>tasks today</small>' : '–', t: 'Quiet right now', page: 'Claude live', raw: 1 });
+    var k = JSON.stringify(g);
+    if (k === gkey) return;
+    gkey = k;
+    $('glance').innerHTML = g.map(function (x) {
+      return '<div class="g' + (x.hot ? ' hot' : '') + '" data-page="' + esc(x.page) + '"><div class="k">' + esc(x.k) + '</div><div class="v">' + (x.raw ? x.v : esc(x.v)) + '</div><div class="t">' + esc(x.t || '') + '</div></div>';
+    }).join('');
+  }
+  document.addEventListener('click', function (e) { var g = e.target.closest('.g'); if (g && g.dataset.page) phonebox.goto(g.dataset.page); });
+  phonebox.on('calendar', function (c) { cal = c; glance(); });
+  phonebox.on('weather', function (w) { wx = w; weather(); });
+  phonebox.on('push', function (p) { push = p || {}; glance(); });
+  clock(); weather(); glance();
+  setInterval(function () { clock(); glance(); }, 1000);
+</script>

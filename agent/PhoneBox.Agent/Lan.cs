@@ -160,6 +160,9 @@ public static class Lan
         // phone" on), opening a chat on this computer by its id (the agent opens nothing but a Claude chat link), and a
         // scheduled task's Run now / Not today buttons (only a task in the list the agent read)
         || path == "/api/claude/cloud" || path == "/api/claude/open" || path == "/api/claude/task"
+        // the inbox page: send a reply the evening triage drafted (only a mail in the list the agent holds, by thread id;
+        // the agent starts the "Phonebox inbox send" task on claude.ai, which sends that draft as written)
+        || path == "/api/inbox/send"
         // the MQTT widget: the connection's state, the time of its last message and a kind of error, nothing else (never the
         // broker, the user name or a topic), and its actions, sent by id (the topics and payloads are set on this computer;
         // the agent runs an action only for a widget that lists it with its control option on). The values come through the

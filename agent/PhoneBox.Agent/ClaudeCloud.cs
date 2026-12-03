@@ -350,6 +350,53 @@ public sealed partial class ClaudeCloud(ILogger<ClaudeCloud> log, ConfigStore co
         return null;
     }
 
+    // ---------- the inbox page: send a reply the evening triage drafted, with one tap on the phone ----------
+
+    public const string InboxKey = "inbox.triage";
+    public const string InboxSentKey = "inbox.sent";
+    /// <summary>The scheduled task on claude.ai that sends a draft: its name holds this (no schedule, started from here).</summary>
+    internal const string InboxSendTask = "phonebox inbox send";
+    private readonly Dictionary<string, long> _inboxSent = [];
+
+    [GeneratedRegex("^[A-Za-z0-9_-]{6,100}$")]
+    internal static partial Regex MailId();
+
+    /// <summary>
+    /// Sends the drafted reply of one mail on the inbox page. Only a mail in the list the Admin Chat reader put in the push
+    /// store (inbox.triage) with a draft id is taken, each at most once every 10 minutes. The agent sends nothing itself:
+    /// it starts the "Phonebox inbox send" task on claude.ai with the mail's thread and draft id, and that task sends the
+    /// draft exactly as written, from Gmail, after checking it is still open on the "Daher Inbox Triage" page.
+    /// </summary>
+    public async Task<string?> SendInboxAsync(string? thread, CancellationToken ct, long? nowMs = null)
+    {
+        if (push is null || thread is null || !MailId().IsMatch(thread)) return "not a mail";
+        var now = nowMs ?? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds();
+        string? draft = null;
+        if (push.Get(InboxKey)?.Data is { ValueKind: JsonValueKind.Object } box && box.TryGetProperty("items", out var items) && items.ValueKind == JsonValueKind.Array)
+            foreach (var it in items.EnumerateArray())
+                if (Str(it, "id") == thread) { draft = Str(it, "draftId"); break; }
+        if (draft is null || !MailId().IsMatch(draft)) return "no draft for this mail";
+        lock (_inboxSent)
+            if (_inboxSent.TryGetValue(thread, out var at) && now - at < 10 * 60_000) return "already sent";
+        var task = _tasks.FirstOrDefault(t => t.Name.Contains(InboxSendTask, StringComparison.OrdinalIgnoreCase));
+        if (task is null) return "no send task";
+        var (token, org, problem) = config.Get().Claude.CloudDock ? (ReadSignIn ?? CachedSignIn)() : (null, null, "cloud-off");
+        if (token is null) return problem ?? "signed-out";
+        var body = JsonSerializer.Serialize(new { text = $"SEND thread={thread} draft={draft}" });
+        var (code, _) = await SendAsync(HttpMethod.Post, "/v1/code/triggers/" + Uri.EscapeDataString(task.Id) + "/run", body, TriggersBeta, token, org, ct);
+        log.LogInformation("Claude cloud: inbox send started: {Code}", code);
+        if (code is < 200 or >= 300) return "claude.ai answered " + code;
+        Dictionary<string, object> sent;
+        lock (_inboxSent)
+        {
+            _inboxSent[thread] = now;
+            foreach (var old in _inboxSent.Where(kv => now - kv.Value > 24 * 3600_000).Select(kv => kv.Key).ToList()) _inboxSent.Remove(old);
+            sent = _inboxSent.ToDictionary(kv => kv.Key, kv => (object)new { state = "sent", at = kv.Value });
+        }
+        push.Set(InboxSentKey, JsonSerializer.SerializeToElement(sent, WebJson), 24 * 3600);
+        return null;
+    }
+
     internal const string Bell = "🔔";
     internal const long PopupLeadMs = 5 * 60_000;
 

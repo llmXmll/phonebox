@@ -10,6 +10,9 @@ read = lambda name: open(os.path.join(here, name), encoding='utf-8').read()
 page = lambda name: '<style>\n' + read('base.css') + '</style>\n<script>\n' + read('base.js') + '</script>\n' + read(name)
 html = lambda name, x, y, w, h: {"type": "html", "x": x, "y": y, "w": w, "h": h, "options": {"html": page(name)}}
 ring = lambda x, y, w, h: {"type": "quotaring", "x": x, "y": y, "w": w, "h": h, "options": {"provider": "claude", "limit": "0"}}
+HOME = {"id": "home", "title": "Home", "icon": "🏠",
+        "desc": "Your day at a glance: the time, the weather, what is next, your inbox, the team and Claude, with the song playing.",
+        "widgets": [html('home-hero.html', 0, 0, 8, 6), {"type": "media", "x": 8, "y": 0, "w": 4, "h": 3, "options": {}}, ring(8, 3, 4, 3)]}
 templates = [
     {"id": "claude", "title": "Claude dock", "icon": "✳️",
      "desc": "Everything Claude on one page: your day, live chats, the team board and the usage limit.",
@@ -24,8 +27,13 @@ templates = [
     {"id": "claude-team", "title": "Team board", "icon": "📋",
      "desc": "The team task board: your queue, everyone's progress today and what was asked three times.",
      "widgets": [html('team-board.html', 0, 0, 12, 6)]},
+    {"id": "inbox", "title": "Inbox", "icon": "📬",
+     "desc": "The evening inbox triage: read each mail and the reply Claude drafted, and send it with two taps.",
+     "widgets": [html('inbox.html', 0, 0, 12, 6)]},
 ]
 lines = open(path, encoding='utf-8').read().split('\n')
+# Home is the first template (the default page): replaced where it stands
+lines = ['  ' + json.dumps(HOME) + ',' if l.lstrip().startswith('{"id": "home"') else l for l in lines]
 ids = {t['id'] for t in templates}
 keep = [l for l in lines if not any(l.lstrip().startswith('{"id": "%s"' % i) for i in ids)]
 at = next(n for n, l in enumerate(lines) if l.lstrip().startswith('{"id": "claude"'))

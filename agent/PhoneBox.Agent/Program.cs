@@ -719,6 +719,10 @@ app.MapPost("/api/claude/open", (string? id) =>
 app.MapPost("/api/claude/task", async (string? id, string? action, ClaudeCloud c, CancellationToken ct) =>
     await c.ActAsync(id, action, ct) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
 
+// The inbox page: send the reply the evening triage drafted for one mail (only a mail on the page, by its thread id).
+app.MapPost("/api/inbox/send", async (string? thread, ClaudeCloud c, CancellationToken ct) =>
+    await c.SendInboxAsync(thread, ct) is { } error ? Results.BadRequest(new { error }) : Results.Ok(new { ok = true }));
+
 // Headlines for the Feeds widget; the feed and article addresses stay here, the phone opens an article by its id.
 app.MapGet("/api/feeds", (FeedMonitor feeds) =>
 {
