@@ -32,7 +32,7 @@ export const HTML_KINDS = ['state', 'push', 'weather', 'work', 'quotas'];
 // The panel's typeface for Custom HTML pages too: a sandboxed page has no origin of its own and cannot load the
 // panel's font file, so the panel reads it once and hands each page the bytes.
 let fontBytes = null;
-const panelFont = () => (fontBytes ||= fetch('fonts/reddit-sans-latin-wght-normal.woff2').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
+const panelFont = () => (fontBytes = fontBytes || fetch('fonts/reddit-sans-latin-wght-normal.woff2').then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null));
 // Custom HTML pages that subscribe to the calendar or the player get them too (only those: the calendar is fetched
 // while a widget needs it)
 const extraKinds = (html) => ['calendar', 'media'].filter((k) => new RegExp("phonebox\\.on\\(\\s*['\"]" + k + "['\"]").test(html || ''));
