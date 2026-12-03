@@ -103,11 +103,11 @@ public sealed class ClaudeCloudTests : IDisposable
         File.WriteAllText(Path.Combine(store, "local_aaaaaaaa-0000-0000-0000-000000000001.json"), $$"""
             {"sessionId":"local_aaaaaaaa-0000-0000-0000-000000000001","title":"Build the deck","cwd":"/Users/me/phonebox",
              "cliSessionId":"11111111-1111-1111-1111-111111111111","lastActivityAt":{{now - 20_000}},
-             "postTurnSummary":{"status_category":"working","status_detail":"Editing the calendar","needs_action":false}}
+             "postTurnSummary":{"status_category":"working","status_detail":"Editing the calendar","needs_action":false} }
             """);
         File.WriteAllText(Path.Combine(store, "local_aaaaaaaa-0000-0000-0000-000000000002.json"), $$"""
             {"sessionId":"local_aaaaaaaa-0000-0000-0000-000000000002","title":"Old chat","cwd":"/Users/me/daher",
-             "lastActivityAt":{{now - 3_600_000}},"interruptedAwaitingPerson":{"kind":"permission"}}
+             "lastActivityAt":{{now - 3_600_000}},"interruptedAwaitingPerson":{"kind":"permission"} }
             """);
         File.WriteAllText(Path.Combine(store, "local_aaaaaaaa-0000-0000-0000-000000000003.json"), $$"""
             {"sessionId":"local_aaaaaaaa-0000-0000-0000-000000000003","title":"Archived","isArchived":true,"lastActivityAt":{{now}}}
