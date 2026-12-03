@@ -505,7 +505,7 @@ export const r1 = (v) => (v == null ? '—' : (Math.round(v * 10) / 10).toString
 export const fmtMem = (mb) => (mb >= 1024 ? (mb / 1024).toFixed(1) + ' ' + tp('GB') : Math.round(mb) + ' ' + tp('MB'));
 export const cssVar = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 // With "every widget in the accent colour" on (Settings › Display), charts and figures drop their own colours too.
-export const isMono = () => document.documentElement.hasAttribute('data-mono');
+export const isMono = () => document.documentElement.hasAttribute('data-mono') || document.body?.dataset.theme === 'noir';
 // The accent as #rrggbb, so charts can add an alpha to it.
 export const accentHex = () => '#' + (cssVar('--accent').match(/\d+/g) || [45, 212, 191]).slice(0, 3).map((n) => (+n).toString(16).padStart(2, '0')).join('');
 export const color = (c) => (isMono() ? accentHex() : c && c.startsWith('--') ? cssVar(c) : c);
@@ -3399,7 +3399,7 @@ export function applyDisplay() {
   LOCALE = I18n ? I18n.getLocale() : 'en-GB';
   I18n?.applyDom();
   // theme and accent apply in the preview and the browser too
-  document.body.dataset.theme = ['amoled', 'midnight', 'warm', 'graphite'].includes(d.theme) ? d.theme : 'default';
+  document.body.dataset.theme = ['amoled', 'midnight', 'warm', 'graphite', 'noir'].includes(d.theme) ? d.theme : 'default';
   const accent = hexToRgb(d.accent);
   const before = DEFAULT_AMBIENT;
   DEFAULT_AMBIENT = accent || '45, 212, 191';
