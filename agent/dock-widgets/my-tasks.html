@@ -45,10 +45,10 @@
     var me = b.me || {}, list = (me.items || me.top || []).map(function (x, i) { x = typeof x === 'object' && x ? x : { title: x }; return { x: x, w: when(x.due), i: i }; })
       .sort(function (a, c) { return a.w.k - c.w.k || (RANK[a.x.urgency] ?? 2) - (RANK[c.x.urgency] ?? 2) || a.i - c.i; });
     var due = list.filter(function (o) { return o.w.k <= 1; }).length;
-    var html = '<div class="side grp"><div><div class="big">' + esc(me.open != null ? me.open : list.length) + '</div><div class="cap">Open</div></div>'
+    var html = '<div class="side glow"><div><div class="big">' + esc(me.open != null ? me.open : list.length) + '</div><div class="cap">Open</div></div>'
       + '<div><div class="sm">' + esc(due) + '</div><div class="cap">Due</div></div>'
       + (b.review ? '<div><div class="sm">' + esc(b.review) + '</div><div class="cap">To sort</div></div>' : '') + '</div>';
-    html += '<div class="list grp">' + (list.length ? list.map(function (o) {
+    html += '<div class="list glow">' + (list.length ? list.map(function (o) {
       var x = o.x, asks = x.asks || 0;
       return '<div class="it' + (x.urgency === 'urgent' ? ' urgent' : '') + (o.w.k <= 1 || asks >= 3 ? ' now' : '') + '"><i></i><span>' + esc(x.title) + '</span><em>' + esc(asks >= 3 ? asks + '×' : o.w.t) + '</em></div>';
     }).join('') : '<div class="it more"><span>All clear</span></div>') + '</div>';

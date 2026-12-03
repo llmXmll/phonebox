@@ -16,6 +16,10 @@ function pbClaudeMerge(prev, extra) {
 }
 window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleData || {}, {
   "en": {
+    "strings": {
+      "s.js.pageGlow": "Red glow",
+      "s.js.pageGlowHint": "Soft red light that drifts slowly behind the widgets"
+    },
     "catalog": {
       "Home deck": "Home deck",
       "Inbox": "Inbox",
@@ -35,6 +39,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "tr": {
+    "strings": {
+      "s.js.pageGlow": "Kırmızı ışıltı",
+      "s.js.pageGlowHint": "Bileşenlerin arkasında yavaşça süzülen yumuşak kırmızı ışık"
+    },
     "catalog": {
       "Home deck": "Ana ekran",
       "Inbox": "Gelen kutusu",
@@ -54,6 +62,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "de": {
+    "strings": {
+      "s.js.pageGlow": "Rotes Leuchten",
+      "s.js.pageGlowHint": "Sanftes rotes Licht, das langsam hinter den Widgets schwebt"
+    },
     "catalog": {
       "Home deck": "Start-Deck",
       "Inbox": "Posteingang",
@@ -73,6 +85,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "fr": {
+    "strings": {
+      "s.js.pageGlow": "Lueur rouge",
+      "s.js.pageGlowHint": "Une douce lumière rouge qui dérive lentement derrière les widgets"
+    },
     "catalog": {
       "Home deck": "Accueil",
       "Inbox": "Boîte de réception",
@@ -92,6 +108,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "es": {
+    "strings": {
+      "s.js.pageGlow": "Brillo rojo",
+      "s.js.pageGlowHint": "Luz roja suave que se desplaza despacio detrás de los widgets"
+    },
     "catalog": {
       "Home deck": "Inicio",
       "Inbox": "Bandeja de entrada",
@@ -111,6 +131,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "it": {
+    "strings": {
+      "s.js.pageGlow": "Bagliore rosso",
+      "s.js.pageGlowHint": "Luce rossa morbida che scorre lenta dietro i widget"
+    },
     "catalog": {
       "Home deck": "Home",
       "Inbox": "Posta in arrivo",
@@ -130,6 +154,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "pt": {
+    "strings": {
+      "s.js.pageGlow": "Brilho vermelho",
+      "s.js.pageGlowHint": "Luz vermelha suave que desliza devagar atrás dos widgets"
+    },
     "catalog": {
       "Home deck": "Início",
       "Inbox": "Caixa de entrada",
@@ -149,6 +177,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "pt-BR": {
+    "strings": {
+      "s.js.pageGlow": "Brilho vermelho",
+      "s.js.pageGlowHint": "Luz vermelha suave que desliza devagar atrás dos widgets"
+    },
     "catalog": {
       "Home deck": "Início",
       "Inbox": "Caixa de entrada",
@@ -168,6 +200,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "ro": {
+    "strings": {
+      "s.js.pageGlow": "Strălucire roșie",
+      "s.js.pageGlowHint": "Lumină roșie blândă care plutește încet în spatele widgeturilor"
+    },
     "catalog": {
       "Home deck": "Acasă",
       "Inbox": "Mesaje primite",
@@ -187,6 +223,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "nl": {
+    "strings": {
+      "s.js.pageGlow": "Rode gloed",
+      "s.js.pageGlowHint": "Zacht rood licht dat langzaam achter de widgets drijft"
+    },
     "catalog": {
       "Home deck": "Start",
       "Inbox": "Inbox",
@@ -206,6 +246,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "pl": {
+    "strings": {
+      "s.js.pageGlow": "Czerwona poświata",
+      "s.js.pageGlowHint": "Miękkie czerwone światło, które powoli dryfuje za widżetami"
+    },
     "catalog": {
       "Home deck": "Start",
       "Inbox": "Skrzynka odbiorcza",
@@ -225,6 +269,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "ru": {
+    "strings": {
+      "s.js.pageGlow": "Красное свечение",
+      "s.js.pageGlowHint": "Мягкий красный свет медленно плывёт за виджетами"
+    },
     "catalog": {
       "Home deck": "Главная",
       "Inbox": "Входящие",
@@ -244,6 +292,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "el": {
+    "strings": {
+      "s.js.pageGlow": "Κόκκινη λάμψη",
+      "s.js.pageGlowHint": "Απαλό κόκκινο φως που κινείται αργά πίσω από τα widget"
+    },
     "catalog": {
       "Home deck": "Αρχική",
       "Inbox": "Εισερχόμενα",
@@ -263,6 +315,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "vi": {
+    "strings": {
+      "s.js.pageGlow": "Ánh đỏ",
+      "s.js.pageGlowHint": "Ánh sáng đỏ dịu trôi chậm phía sau các tiện ích"
+    },
     "catalog": {
       "Home deck": "Trang chủ",
       "Inbox": "Hộp thư đến",
@@ -282,6 +338,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "zh": {
+    "strings": {
+      "s.js.pageGlow": "红色光晕",
+      "s.js.pageGlowHint": "柔和的红光在小组件后面缓缓流动"
+    },
     "catalog": {
       "Home deck": "主页",
       "Inbox": "收件箱",
@@ -301,6 +361,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "ja": {
+    "strings": {
+      "s.js.pageGlow": "赤い光",
+      "s.js.pageGlowHint": "ウィジェットの後ろをゆっくり漂うやわらかな赤い光"
+    },
     "catalog": {
       "Home deck": "ホーム",
       "Inbox": "受信トレイ",
@@ -320,6 +384,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "ko": {
+    "strings": {
+      "s.js.pageGlow": "붉은 빛",
+      "s.js.pageGlowHint": "위젯 뒤에서 천천히 흐르는 부드러운 붉은 빛"
+    },
     "catalog": {
       "Home deck": "홈",
       "Inbox": "받은편지함",
@@ -339,6 +407,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "id": {
+    "strings": {
+      "s.js.pageGlow": "Cahaya merah",
+      "s.js.pageGlowHint": "Cahaya merah lembut yang bergerak pelan di balik widget"
+    },
     "catalog": {
       "Home deck": "Beranda",
       "Inbox": "Kotak masuk",
@@ -358,6 +430,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "th": {
+    "strings": {
+      "s.js.pageGlow": "แสงสีแดง",
+      "s.js.pageGlowHint": "แสงสีแดงนุ่มนวลที่ลอยช้าๆ อยู่หลังวิดเจ็ต"
+    },
     "catalog": {
       "Home deck": "หน้าหลัก",
       "Inbox": "กล่องจดหมาย",
@@ -377,6 +453,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "uk": {
+    "strings": {
+      "s.js.pageGlow": "Червоне сяйво",
+      "s.js.pageGlowHint": "М'яке червоне світло повільно пливе за віджетами"
+    },
     "catalog": {
       "Home deck": "Головна",
       "Inbox": "Вхідні",
@@ -396,6 +476,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "hi": {
+    "strings": {
+      "s.js.pageGlow": "लाल चमक",
+      "s.js.pageGlowHint": "विजेट के पीछे धीरे-धीरे बहती हल्की लाल रोशनी"
+    },
     "catalog": {
       "Home deck": "होम",
       "Inbox": "इनबॉक्स",
@@ -415,6 +499,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "cs": {
+    "strings": {
+      "s.js.pageGlow": "Červená záře",
+      "s.js.pageGlowHint": "Jemné červené světlo, které pomalu pluje za widgety"
+    },
     "catalog": {
       "Home deck": "Domů",
       "Inbox": "Doručená pošta",
@@ -434,6 +522,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "ar": {
+    "strings": {
+      "s.js.pageGlow": "توهج أحمر",
+      "s.js.pageGlowHint": "ضوء أحمر ناعم ينساب ببطء خلف الأدوات"
+    },
     "catalog": {
       "Home deck": "الرئيسية",
       "Inbox": "البريد الوارد",
@@ -453,6 +545,10 @@ window.PhoneBoxLocaleData = Object.assign(pbClaudeMerge(window.PhoneBoxLocaleDat
     }
   },
   "zh-Hant": {
+    "strings": {
+      "s.js.pageGlow": "紅色光暈",
+      "s.js.pageGlowHint": "柔和的紅光在小工具後面緩緩流動"
+    },
     "catalog": {
       "Home deck": "主頁",
       "Inbox": "收件匣",

@@ -109,7 +109,7 @@
     var cols = ppl.slice(0, 2).map(function (p) {
       var list = p.today || p.open || [], pct = p.total ? Math.round(100 * Math.min(p.done || 0, p.total) / p.total) : 0;
       var due = sorted(list).filter(function (o) { return o.w.k <= 1; }).length;
-      return '<div class="col grp"><div class="ch"><b>' + esc(p.name) + '</b><span>' + esc(list.length ? due + ' due' : 'all clear') + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span>' + esc((p.done || 0) + ' of ' + (p.total || 0)) + '</span></div>'
+      return '<div class="col glow"><div class="ch"><b>' + esc(p.name) + '</b><span>' + esc(list.length ? due + ' due' : 'all clear') + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span>' + esc((p.done || 0) + ' of ' + (p.total || 0)) + '</span></div>'
         + (list.length ? items(list) : '<div class="it more"><span>Nothing open</span></div>') + '</div>';
     }).join('');
     // the busier person gets the wider column, so their list wraps less

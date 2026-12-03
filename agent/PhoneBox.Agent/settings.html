@@ -1926,7 +1926,9 @@ function renderPageEditor() {
             p.photoBg = { enabled: e.target.checked, dim: pb?.dim ?? 45 };
             changed(); renderPageEditor();
           } }), h('span')), t('s.js.photoBg')),
-        ...(pbEnabled ? [h('span', { class: 'spacer' }), h('label', {}, t('s.js.photoBgDim')), pbRange, pbOutput] : []))));
+        ...(pbEnabled ? [h('span', { class: 'spacer' }), h('label', {}, t('s.js.photoBgDim')), pbRange, pbOutput] : []),
+        h('label', { class: 'check', title: t('s.js.pageGlowHint') }, h('label', { class: 'switch' },
+          h('input', { type: 'checkbox', checked: !!p.glow, 'aria-label': t('s.js.pageGlow'), onchange: (e) => { p.glow = e.target.checked || null; changed(); } }), h('span')), t('s.js.pageGlow')))));
   $('peHead').append(appearanceEditor(p, () => [cfg.display?.appearance], t('s.js.pageAppearance')));
   $('peRest').replaceChildren(
     h('p', { class: 'hint layout-hint', style: { margin: '6px 0 14px' } }, t('s.js.layoutHint')),

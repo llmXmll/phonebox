@@ -124,7 +124,7 @@ public sealed class AgentConfig
         wallpaperRev = wallpaperRev?.ToString(System.Globalization.CultureInfo.InvariantCulture),
         pages = PagesFor(deviceId).Select(p => new
         {
-            p.Id, p.Title, p.Icon, p.Enabled, p.IdleSec, p.Appearance, p.PhotoBg, p.Upright,
+            p.Id, p.Title, p.Icon, p.Enabled, p.IdleSec, p.Appearance, p.PhotoBg, p.Glow, p.Upright,
             widgets = (p.Widgets ?? []).Select(w => new
             {
                 w.Id, w.Type, w.X, w.Y, w.W, w.H, w.Appearance, w.Upright, w.LandscapeHidden,
@@ -597,6 +597,8 @@ public sealed class PageConfig
     public List<WidgetConfig>? Widgets { get; set; }
     /// <summary>A dimmed photo behind this page's widgets, using the Photo frame's folder; null = off.</summary>
     public PhotoBgConfig? PhotoBg { get; set; }
+    /// <summary>Two soft lights in the accent colour drift very slowly behind the widgets.</summary>
+    public bool? Glow { get; set; }
     /// <summary>
     /// True when the page has its own upright layout, arranged in Settings › Pages › Upright: held upright, each
     /// widget sits at its <see cref="WidgetConfig.Upright"/> place and one without a place is left out. Null or false:

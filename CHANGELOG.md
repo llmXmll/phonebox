@@ -3,8 +3,9 @@
 ## Unreleased
 
 - Team board page: Jay and Bhavesh side by side, every open item with when it is due (Now, Late, Today, Tmrw or the day); urgent items get a red dot.
+- Red glow (Settings › Pages): two soft red lights drift very slowly behind a page's widgets.
 - My tasks: a new page with your own list from the team board, how many are due and how many are left to sort.
-- Noir now draws black cards with a thin glowing red rim and a faint red light from the top edge, on the panel and inside the Claude pages (the grey boxes behind the clock are gone).
+- Noir now draws black cards with a thin glowing red rim on the panel and around the big groups in the Claude pages (the grey boxes behind the clock are gone).
 
 - **Noir theme** (Settings › Display › Theme): pure black with no card boxes, widgets split by one hairline, thin
   numbers, grey labels, and the accent as the only colour, on data only (graphs, bars, rings, today). The album colour

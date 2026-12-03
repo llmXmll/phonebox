@@ -34,7 +34,7 @@ body[data-theme="noir"]::before { display: none; }
 /* the album colour does not tint the page: the accent stays the one colour */
 body[data-theme="noir"] { --ambient: 229, 36, 59; }
 /* Blade Runner cards: black boxes with a thin red rim that glows, and a faint red light from the top edge */
-body[data-theme="noir"] .card { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--ambient), .09), transparent 62%), #000;
+body[data-theme="noir"] .card { background: radial-gradient(120% 70% at 50% 0%, rgba(var(--ambient), .09), transparent 62%), rgba(0, 0, 0, .62);
   border: 1px solid rgba(var(--ambient), .55); box-shadow: 0 0 18px rgba(var(--ambient), .16), inset 0 0 14px rgba(var(--ambient), .06); }
 body[data-theme="noir"] .clock { font-weight: 200; letter-spacing: -.05em; }
 body[data-theme="noir"] .clock .sec, body[data-theme="noir"] .clock .ap { font-weight: 400; }
@@ -97,6 +97,15 @@ body.has-wallpaper::before { display: none; }
 .page-bg { position: absolute; inset: 0; z-index: 0; overflow: hidden; }
 .page-bg-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; transition: opacity 1s ease; }
 .page-bg-img.on { opacity: 1; }
+.page-glow { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+/* Red glow (Settings › Pages): two soft red lights that drift very slowly behind the widgets; only transform moves,
+   so the GPU composites it and the page stays smooth */
+.page-glow::before, .page-glow::after { content: ""; position: absolute; width: 90vmax; height: 90vmax; border-radius: 50%; will-change: transform;
+  background: radial-gradient(closest-side, rgba(var(--ambient), .16), rgba(var(--ambient), .05) 55%, transparent); }
+.page-glow::before { left: -30vmax; top: -40vmax; animation: pb-drift-a 46s ease-in-out infinite alternate; }
+.page-glow::after { right: -35vmax; bottom: -50vmax; opacity: .8; animation: pb-drift-b 61s ease-in-out infinite alternate; }
+@keyframes pb-drift-a { to { transform: translate3d(38vw, 22vh, 0) scale(1.15); } }
+@keyframes pb-drift-b { to { transform: translate3d(-34vw, -18vh, 0) scale(.9); } }
 .page-bg-dim { position: absolute; inset: 0; background: rgba(0, 0, 0, var(--pb-dim, .45)); }
 .grid { position: relative; z-index: 1; }
 

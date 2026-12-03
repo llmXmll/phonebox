@@ -18,7 +18,7 @@
     var noir = look && look.theme === 'noir';
     document.documentElement.dataset.look = noir ? 'noir' : '';
     var vars = noir
-      ? { bg: '#000', card: '#000', raise: mix(16, '#000'), line: 'rgba(255, 255, 255, .08)', ink: '#f4f1ee', sub: '#8f8a86', acc: ac }
+      ? { bg: 'transparent', card: 'rgba(0, 0, 0, .55)', raise: mix(16, '#000'), line: 'rgba(255, 255, 255, .08)', ink: '#f4f1ee', sub: '#8f8a86', acc: ac }
       : !look || look.theme === 'amoled'
       ? { bg: '#000', card: mix(6, '#000'), raise: mix(11, '#000'), line: 'rgba(255, 255, 255, .08)', ink: '#f4f1ee', sub: '#8f8a86', acc: ac }
       : { bg: '#11161e', card: '#171e28', raise: '#1e2733', line: 'rgba(255, 255, 255, .07)', ink: '#eef2f6', sub: '#8a96a8', acc: ac };
