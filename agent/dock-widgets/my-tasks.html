@@ -13,8 +13,7 @@
   .it em { font-style: normal; font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: var(--sub); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .it.now em { color: var(--ink); }
   .it.more { grid-template-columns: 1fr; color: var(--sub); font-size: 14px; }
-  [data-look="noir"] .side, [data-look="noir"] .list { padding: 14px 16px; border-radius: 14px; }
-  [data-look="noir"] #box { gap: 14px; }
+  .list { padding-left: 28px; border-left: 1px solid var(--line); }
 </style>
 <div class="hd"><span class="ttl">My tasks</span><span class="aux" id="ago"></span></div>
 <div id="box"><p class="hint">Waiting for the board</p></div>
@@ -45,10 +44,10 @@
     var me = b.me || {}, list = (me.items || me.top || []).map(function (x, i) { x = typeof x === 'object' && x ? x : { title: x }; return { x: x, w: when(x.due), i: i }; })
       .sort(function (a, c) { return a.w.k - c.w.k || (RANK[a.x.urgency] ?? 2) - (RANK[c.x.urgency] ?? 2) || a.i - c.i; });
     var due = list.filter(function (o) { return o.w.k <= 1; }).length;
-    var html = '<div class="side glow"><div><div class="big">' + esc(me.open != null ? me.open : list.length) + '</div><div class="cap">Open</div></div>'
+    var html = '<div class="side"><div><div class="big">' + esc(me.open != null ? me.open : list.length) + '</div><div class="cap">Open</div></div>'
       + '<div><div class="sm">' + esc(due) + '</div><div class="cap">Due</div></div>'
       + (b.review ? '<div><div class="sm">' + esc(b.review) + '</div><div class="cap">To sort</div></div>' : '') + '</div>';
-    html += '<div class="list glow">' + (list.length ? list.map(function (o) {
+    html += '<div class="list">' + (list.length ? list.map(function (o) {
       var x = o.x, asks = x.asks || 0;
       return '<div class="it' + (x.urgency === 'urgent' ? ' urgent' : '') + (o.w.k <= 1 || asks >= 3 ? ' now' : '') + '"><i></i><span>' + esc(x.title) + '</span><em>' + esc(asks >= 3 ? asks + '×' : o.w.t) + '</em></div>';
     }).join('') : '<div class="it more"><span>All clear</span></div>') + '</div>';

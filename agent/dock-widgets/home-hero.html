@@ -115,10 +115,13 @@
       : { k: 'Next', v: 'Free', t: 'Nothing today', page: 'My day' });
     g.push(mails ? { k: 'Inbox', v: today.length + (drafts ? '<small>' + drafts + ' drafted</small>' : ''), t: today.length ? first(today[0].from) : 'All clear', page: 'Inbox', hot: today.length > 0, raw: 1 }
       : { k: 'Inbox', v: '–', t: 'After triage', page: 'Inbox' });
-    g.push(me ? { k: 'For you', v: esc(me.open || 0) + (team.review ? '<small>' + esc(team.review) + ' to sort</small>' : ''), t: me.top && me.top[0] ? me.top[0].title || me.top[0] : 'All clear', page: 'Team board', raw: 1, hot: (team.flags || []).length > 0 }
+    g.push(me ? { k: 'For you', v: esc(me.open || 0) + (team.review ? '<small>' + esc(team.review) + ' to sort</small>' : ''), t: (me.items || me.top || [])[0] ? (me.items || me.top)[0].title || (me.items || me.top)[0] : 'All clear', page: 'Team board', raw: 1, hot: (team.flags || []).length > 0 }
       : { k: 'For you', v: '–', t: 'The team board', page: 'Team board' });
     g.push(live ? { k: 'Claude', v: live.status === 'running' ? 'Working' : 'Live', t: live.title, page: 'Claude live', hot: live.status === 'running' }
       : { k: 'Claude', v: cloud && cloud.tasks ? String(cloud.tasks.filter(function (t) { return t.enabled && t.nextRun && sameDay(t.nextRun); }).length) + '<small>tasks today</small>' : '–', t: 'Quiet', page: 'Claude live', raw: 1 });
+    // one red dot at most: the first glance that needs you
+    var hot = false;
+    g.forEach(function (x) { if (x.hot && !hot) hot = true; else x.hot = false; });
     var k = JSON.stringify(g);
     if (k === gkey) return;
     var firstDraw = gkey === null;

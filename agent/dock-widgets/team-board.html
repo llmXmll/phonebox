@@ -5,7 +5,7 @@
   .big { font-size: clamp(34px, 15vmin, 54px); font-weight: 300; line-height: 1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
   .me .lbl { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
   .me .lbl b { font-size: 16px; font-weight: 600; }
-  .me .lbl span { font-size: 14px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .me .lbl span { font-size: 14px; color: var(--sub); }
   .top { margin-top: 8px; font-size: 15.5px; line-height: 1.3; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .top::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin: 0 8px 2px 0; }
   .ppl { margin-top: 12px; display: flex; flex-direction: column; gap: 9px; }
@@ -17,7 +17,7 @@
   .flag { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 14.5px; display: flex; gap: 8px; align-items: baseline; min-width: 0; }
   .flag em { flex: none; font-style: normal; font-weight: 700; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--ink); }
   .flag em::before { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--acc); margin: 0 8px 1px 0; }
-  .flag span { min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .flag span { min-width: 0; overflow-wrap: anywhere; }
   .flag.hot em { animation: blink 1.4s var(--ease) infinite alternate; }
   @keyframes blink { to { opacity: .45; } }
   /* a wide board (its own page): Jay and Bhavesh side by side, every open item with when it is due */
@@ -38,8 +38,8 @@
   .wide .flag { flex: none; }
   .wide .hd { display: none; }
   .wide .cols { margin-top: 0; }
-  [data-look="noir"] .col { padding: 10px 14px 0; border-radius: 14px; }
-  [data-look="noir"] .cols { gap: 14px; }
+  .wide .col + .col { padding-left: 28px; border-left: 1px solid var(--line); }
+  .wide .cols { column-gap: 28px; }
   .wide .flag span { white-space: normal; }
 </style>
 <div class="hd"><span class="ttl">Team</span><span class="aux" id="ago"></span></div>
@@ -109,7 +109,7 @@
     var cols = ppl.slice(0, 2).map(function (p) {
       var list = p.today || p.open || [], pct = p.total ? Math.round(100 * Math.min(p.done || 0, p.total) / p.total) : 0;
       var due = sorted(list).filter(function (o) { return o.w.k <= 1; }).length;
-      return '<div class="col glow"><div class="ch"><b>' + esc(p.name) + '</b><span>' + esc(list.length ? due + ' due' : 'all clear') + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span>' + esc((p.done || 0) + ' of ' + (p.total || 0)) + '</span></div>'
+      return '<div class="col"><div class="ch"><b>' + esc(p.name) + '</b><span>' + esc(list.length ? due + ' due' : 'all clear') + '</span><span class="bar"><i style="width:' + pct + '%"></i></span><span>' + esc((p.done || 0) + ' of ' + (p.total || 0)) + '</span></div>'
         + (list.length ? items(list) : '<div class="it more"><span>Nothing open</span></div>') + '</div>';
     }).join('');
     // the busier person gets the wider column, so their list wraps less

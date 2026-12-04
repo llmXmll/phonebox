@@ -5,18 +5,20 @@
   #live.swap { opacity: 0; transform: translateY(8px) scale(.985); }
   .lh { display: flex; align-items: center; gap: 9px; min-width: 0; }
   .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--sub); }
-  .dot.running { background: var(--acc); animation: pulse 1.6s var(--ease) infinite; }
+  .dot.running { background: var(--acc); animation: pulse 2.6s ease-out infinite; }
   .dot.waiting { background: var(--ink); }
   @keyframes pulse { 0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--acc) 60%, transparent); } 100% { box-shadow: 0 0 0 9px transparent; } }
-  .lt { flex: 1; min-width: 0; font-size: 18.5px; font-weight: 650; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lt { flex: 1; min-width: 0; font-size: 18.5px; font-weight: 650; letter-spacing: -.01em; line-height: 1.2; overflow-wrap: anywhere; }
   .ls { flex: none; }
   #lines { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; justify-content: flex-end; gap: 7px; margin: 10px 0; -webkit-mask-image: linear-gradient(transparent, #000 28px); mask-image: linear-gradient(transparent, #000 28px); }
   .ln { flex: none; font-size: 16px; line-height: 1.38; animation: rise .5s var(--ease) both; overflow-wrap: anywhere; }
   .ln.assistant { color: var(--ink); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-  .ln.user { align-self: flex-end; max-width: 85%; padding: 6px 11px; border-radius: 10px; background: var(--raise); color: var(--sub); font-size: 14.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .ln.tool { font: 13px/1.3 "Roboto Mono", ui-monospace, monospace; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ln.user { align-self: flex-end; max-width: 85%; padding: 6px 11px; border-radius: 10px; background: var(--raise); color: var(--sub); font-size: 14.5px; overflow-wrap: anywhere; }
+  .ln.tool { font: 13px/1.3 "Roboto Mono", ui-monospace, monospace; color: var(--sub); overflow-wrap: anywhere; }
   .ln.tool::before { content: "› "; color: var(--acc); }
   #live .hint { font-size: 15px; }
+  #live.quiet { flex: none; }
+  #live.quiet #lines { flex: none; -webkit-mask-image: none; mask-image: none; margin: 8px 0 14px; }
   #live .btn { flex: none; }
   /* the latest chats */
   #list { flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
@@ -24,8 +26,8 @@
   .c { flex: none; display: grid; grid-template-columns: 8px 1fr auto; gap: 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); animation: rise .6s var(--ease) both; }
   .c:active { opacity: .6; }
   .c .t { min-width: 0; display: flex; flex-direction: column; gap: 1px; }
-  .c .t b { font-size: 16.5px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .c .t small { font-size: 13.5px; color: var(--sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c .t b { font-size: 16.5px; font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .c .t small { font-size: 13.5px; line-height: 1.3; color: var(--sub); overflow-wrap: anywhere; }
   /* wide (its own page): the live window on the left, the latest chats beside it */
   @media (min-width: 500px) {
     body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); grid-template-rows: auto 1fr; column-gap: 18px; }
@@ -42,9 +44,14 @@
   var word = { running: 'Working', waiting: 'Needs you', idle: 'Idle', done: 'Done', failed: 'Failed' };
   // a tap opens the chat on the Mac: the Claude app for a desktop chat, claude.ai for a cloud one
   var open = function (id) { if (phonebox.claude) phonebox.claude(id); };
+  // an unnamed desktop chat is called by what it did, not "Local session (from a project)"
+  var chatName = function (s) { return /^local session\b/i.test(s.title || '') || !s.title ? (s.summary || 'Desktop chat') : s.title; };
+  // a chat that is running counts as live even before the agent marks it
+  var liveOf = function (d) { return d && (d.live || (d.sessions || []).filter(function (s) { return s.status === 'running' || s.status === 'waiting'; })[0]) || null; };
 
   function drawLive() {
-    var live = data && data.live, box = $('live');
+    var live = liveOf(data), box = $('live');
+    box.classList.toggle('quiet', !!data && !live);
     var key = !data ? 'wait' : live ? live.id + '|' + live.status + '|' + live.title : 'none';
     if (key !== liveKey) {
       var first = liveKey === null;
@@ -54,10 +61,10 @@
         else if (!live) {
           var last = (data.sessions || [])[0];
           box.innerHTML = '<div class="lh"><span class="dot"></span><span class="lt">All quiet</span></div>'
-            + '<div id="lines"><p class="hint">' + (last ? 'Last chat: <b>' + esc(last.title) + '</b>, ' + esc(ago(last.updated)) + ' ago.' : 'No chats yet.') + '</p></div>'
+            + '<div id="lines"><p class="hint">' + (last ? 'Last chat: <b>' + esc(chatName(last)) + '</b>, ' + esc(ago(last.updated)) + ' ago.' : 'No chats yet.') + '</p></div>'
             + (last ? '<button class="btn" data-id="' + esc(last.id) + '">Open last chat</button>' : '');
         } else {
-          box.innerHTML = '<div class="lh"><span class="dot ' + esc(live.status) + '"></span><span class="lt">' + esc(live.title) + '</span><span class="ls eyebrow">' + esc(word[live.status] || '') + '</span></div>'
+          box.innerHTML = '<div class="lh"><span class="dot ' + esc(live.status) + '"></span><span class="lt">' + esc(chatName(live)) + '</span><span class="ls eyebrow">' + esc(word[live.status] || '') + '</span></div>'
             + '<div id="lines"></div><button class="btn main" data-id="' + esc(live.id) + '">Open in Claude</button>';
         }
         box.classList.remove('swap');
@@ -68,15 +75,15 @@
   }
 
   function drawLines() {
-    var live = data && data.live, l = $('lines');
+    var live = liveOf(data), l = $('lines');
     if (!live || !l) return;
     var lines = live.lines || [];
     var k = JSON.stringify([data.share, lines]);
     if (k === linesKey) return;
     var old = linesKey === null ? [] : (JSON.parse(linesKey)[1] || []);
     linesKey = k;
-    if (!data.share) { l.innerHTML = '<p class="hint">To see what Claude is saying here, turn on <b>Settings › Claude Code › Show the conversation on the phone</b>.</p>'; return; }
-    if (!lines.length) { l.innerHTML = '<p class="hint">' + (live.status === 'waiting' ? 'Claude is waiting for you.' : 'Working…') + '</p>'; return; }
+    var lines = data.share ? lines : [];
+    if (!lines.length) { l.innerHTML = '<p class="hint">' + esc(live.status === 'waiting' ? 'Claude is waiting for you.' : live.summary && chatName(live) !== live.summary ? live.summary : 'Working…') + '</p>'; return; }
     // only the new lines rise in; the ones already shown stay put
     var seen = {};
     old.forEach(function (x) { seen[x.role + x.at + x.text] = 1; });
@@ -91,15 +98,15 @@
   }
 
   function drawList() {
-    var all = (data && data.sessions) || [], live = data && data.live;
+    var all = (data && data.sessions) || [], live = liveOf(data);
     var rest = all.filter(function (s) { return !live || s.id !== live.id; });
     var k = JSON.stringify(rest.map(function (s) { return [s.id, s.title, s.status, s.where, ago(s.updated)]; }));
     if (k === listKey) return;
     listKey = k;
     var l = $('list');
     l.innerHTML = rest.length ? '<div class="sec eyebrow">Latest chats</div>' + rest.map(function (s) {
-      return '<div class="c" data-id="' + esc(s.id) + '"><span class="dot ' + esc(s.status) + '"></span><span class="t"><b>' + esc(s.title) + '</b><small>'
-        + esc([s.where, s.status === 'waiting' ? 'needs you' : s.summary].filter(Boolean).join(' · ')) + '</small></span><span class="ago">' + esc(ago(s.updated)) + '</span></div>';
+      return '<div class="c" data-id="' + esc(s.id) + '"><span class="dot ' + esc(s.status) + '"></span><span class="t"><b>' + esc(chatName(s)) + '</b><small>'
+        + esc([s.where, s.status === 'waiting' ? 'needs you' : chatName(s) === s.summary ? '' : s.summary].filter(Boolean).join(' · ')) + '</small></span><span class="ago">' + esc(ago(s.updated)) + '</span></div>';
     }).join('') : '';
     fit(l);
   }

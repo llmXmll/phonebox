@@ -70,7 +70,7 @@
       if (!rows.length) return;
       html += '<div class="grp">' + esc(b[1]) + ' · ' + rows.length + '</div>';
       rows.forEach(function (m, i) {
-        var s = state(m), tag = s === 'sent' ? '<span class="tag ok">Sent</span>' : m.draftId ? '<span class="tag">Draft</span>' : '';
+        var s = state(m), tag = s === 'sent' ? '<span class="tag ok">Sent</span>' : '';
         html += '<div class="row' + (m.id === pick && !narrow ? ' sel' : '') + '" data-id="' + esc(m.id) + '" style="animation-delay:' + (i * .03) + 's">'
           + '<span class="mark' + (m.draftId && s !== 'sent' ? ' ring' : '') + '"></span><span style="min-width:0"><div class="who">' + esc(m.from || first(m.to) || 'Someone')
           + '</div><div class="what">' + esc(m.action || m.summary || m.subject || '') + '</div>' + (m.why && +m.top >= 1 && +m.top <= 3 ? '<div class="why">' + esc(m.why) + '</div>' : '') + '</span>' + tag + '</div>';
